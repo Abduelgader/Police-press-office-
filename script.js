@@ -415,10 +415,12 @@ function renderInquiry(){
 /* ---------- لوحة الأدمن ---------- */
 let adminTab="posts", editingId=null;
 function renderAdmin(){
-  document.title="لوحة الأدمن | المكتب الصحفي";
+  document.title="دخول إدارة المنصة | المكتب الصحفي";
   if(SUPABASE_ON && !adminToken){
     $("#main").innerHTML=`<section class="panel" style="max-width:480px;margin-inline:auto">
-      <h2>دخول الأدمن</h2><p style="color:var(--muted)">حساب النشر الوحيد للمكتب الصحفي. لا يوجد تسجيل عام.</p>
+      <h2>دخول إدارة المنصة</h2>
+      <div class="notice"><strong>هذا الدخول مخصص لإدارة المنصة فقط.</strong><br>
+      تسجيل الدخول بحساب الإدارة المعتمد وحده، ولا يوجد إنشاء حساب جديد ولا تسجيل للجمهور في المنصة. الجمهور يقرأ الأخبار ويرسل الاستعلامات بلا أي حساب.</div>
       <form id="login-form"><div class="form-grid" style="grid-template-columns:1fr">
       <label class="field">البريد الإلكتروني<input name="email" type="email" dir="ltr" required autocomplete="username" placeholder="admin@example.com"></label>
       <label class="field">كلمة المرور<span class="pass-wrap"><input name="password" type="password" dir="ltr" required autocomplete="current-password"><button type="button" class="pass-toggle" id="pass-toggle" aria-label="إظهار كلمة المرور">${ICON_EYE}</button></span></label></div>
