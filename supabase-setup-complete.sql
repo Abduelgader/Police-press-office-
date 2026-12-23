@@ -157,7 +157,10 @@ grant select on public.admins to authenticated;
 revoke all on public.admins from anon;
 
 
--- ---------- تسجيل المستفيدين داخل الموقع (بلا حساب، لا يظهر علناً) ----------
+-- ---------- حسابات المستفيدين (تسجيل + قبول يدوي من الإدارة) ----------
+-- ملحوظة تشغيل مرة واحدة: أغلق تأكيد البريد من Supabase:
+-- Authentication > Providers > Email > عطّل «Confirm email»
+-- حتى يعمل إنشاء حساب المستفيد فوراً بلا رسالة تأكيد.
 create table if not exists public.beneficiaries (
   id uuid primary key default gen_random_uuid(),
   full_name text not null check (char_length(btrim(full_name)) between 5 and 100),
@@ -167,8 +170,9 @@ create table if not exists public.beneficiaries (
   locality text check (locality is null or char_length(locality) <= 80),
   email text check (email is null or (char_length(email) <= 120 and email ~ '^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$')),
   notes text check (notes is null or char_length(notes) <= 600),
-  status text not null default 'new'
-    check (status in ('new','reviewing','approved','rejected','archived')),
+  user_id uuid,
+  status text not null default 'pending'
+    check (status in ('pending','approved','rejected','new','reviewing','archived')),
   reference text unique,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
@@ -178,9 +182,21 @@ create index if not exists beneficiaries_created_idx
 create index if not exists beneficiaries_status_idx
   on public.beneficiaries (status, state, category);
 
+-- ترقية الجدول الموجود: ربط الحساب + حالات القبول اليدوي
+alter table public.beneficiaries add column if not exists user_id uuid;
+alter table public.beneficiaries alter column status set default 'pending';
+alter table public.beneficiaries drop constraint if exists beneficiaries_status_check;
+alter table public.beneficiaries add constraint beneficiaries_status_check
+  check (status in ('pending','approved','rejected','new','reviewing','archived'));
+update public.beneficiaries set status = 'pending' where status = 'new';
+create unique index if not exists beneficiaries_user_idx
+  on public.beneficiaries (user_id) where user_id is not null;
+create index if not exists beneficiaries_email_idx
+  on public.beneficiaries (lower(email));
+
 alter table public.beneficiaries enable row level security;
 
--- الزائر يدخل تسجيلاً جديداً فقط بقيود تحقق، ولا يقرأ أبداً
+-- إنشاء حساب مستفيد: إدخال بانتظار الموافقة فقط، بلا قراءة عامة
 drop policy if exists beneficiaries_public_insert on public.beneficiaries;
 create policy beneficiaries_public_insert on public.beneficiaries
   for insert to anon, authenticated
@@ -192,8 +208,17 @@ create policy beneficiaries_public_insert on public.beneficiaries
     and (locality is null or char_length(locality) <= 80)
     and (email is null or char_length(email) <= 120)
     and (notes is null or char_length(notes) <= 600)
-    and status = 'new'
+    and email is not null and char_length(email) <= 120
+    and status = 'pending'
+    and (auth.uid() is null or user_id is null or user_id = auth.uid())
   );
+
+-- المستفيد المسجل يقرأ سجله فقط (بحسابه أو بريده)، ولا يعدّل حالته
+drop policy if exists beneficiaries_own_read on public.beneficiaries;
+create policy beneficiaries_own_read on public.beneficiaries
+  for select to authenticated
+  using (user_id = auth.uid()
+    or lower(coalesce(email,'')) = lower(coalesce(auth.jwt() ->> 'email','')));
 
 -- الإدارة وحدها تقرأ وتحدّث وتحذف
 drop policy if exists beneficiaries_admin_all on public.beneficiaries;
@@ -202,7 +227,8 @@ create policy beneficiaries_admin_all on public.beneficiaries
   using (public.is_admin()) with check (public.is_admin());
 
 grant insert on public.beneficiaries to anon, authenticated;
-grant select, update, delete on public.beneficiaries to authenticated;
+grant select on public.beneficiaries to authenticated;
+grant update, delete on public.beneficiaries to authenticated;
 revoke select, update, delete on public.beneficiaries from anon;
 
 -- ---------- إعدادات الموقع (كل محتوى الواجهة من لوحة تحكم الإدارة) ----------
@@ -271,11 +297,111 @@ create policy press_media_admin_delete on storage.objects
 -- ولا الاستعلامات ولا المستفيدين؛ والأدمن ينشر ويدير الشكاوى والمستفيدين والإعدادات.
 -- ============================================================
 
+
+-- ============================================================
+-- تفاعل المنشورات: إعجاب بلا حساب + تعليقات زوار
+-- الإعجاب: device_id عشوائي من متصفح الزائر، فريد لكل منشور.
+-- التعليقات: اسم ونص بلا حساب، ظاهرة فوراً، والإدارة تخفي/تحذف.
+-- ============================================================
+create table if not exists public.post_likes (
+  id uuid primary key default gen_random_uuid(),
+  post_id uuid not null references public.posts(id) on delete cascade,
+  device_id text not null check (char_length(device_id) between 8 and 80),
+  created_at timestamptz not null default now(),
+  unique (post_id, device_id)
+);
+create index if not exists post_likes_post_idx on public.post_likes (post_id);
+
+create table if not exists public.post_comments (
+  id uuid primary key default gen_random_uuid(),
+  post_id uuid not null references public.posts(id) on delete cascade,
+  name text not null check (char_length(btrim(name)) between 2 and 40),
+  body text not null check (char_length(btrim(body)) between 2 and 500),
+  status text not null default 'visible' check (status in ('visible','hidden')),
+  created_at timestamptz not null default now()
+);
+create index if not exists post_comments_post_idx
+  on public.post_comments (post_id, status, created_at);
+
+alter table public.post_likes enable row level security;
+alter table public.post_comments enable row level security;
+
+-- الإعجاب: الزائر يضيف/يحذف إعجاب جهازه فقط (device_id عشوائي غير قابل للتخمين)،
+-- ولا قراءة مباشرة للصفوف؛ العدّادات عبر دوال آمنة أسفل.
+drop policy if exists post_likes_public_insert on public.post_likes;
+create policy post_likes_public_insert on public.post_likes
+  for insert to anon, authenticated
+  with check (char_length(device_id) between 8 and 80
+    and exists (select 1 from public.posts p
+                where p.id = post_id and p.status = 'published'));
+
+drop policy if exists post_likes_public_delete on public.post_likes;
+create policy post_likes_public_delete on public.post_likes
+  for delete to anon, authenticated
+  using (char_length(device_id) between 8 and 80);
+
+drop policy if exists post_likes_admin_all on public.post_likes;
+create policy post_likes_admin_all on public.post_likes
+  for all to authenticated
+  using (public.is_admin()) with check (public.is_admin());
+
+-- التعليقات: العامة ترى الظاهرة فقط وتضيف بقيود؛ الإدارة تدير الكل
+drop policy if exists post_comments_public_read on public.post_comments;
+create policy post_comments_public_read on public.post_comments
+  for select to anon, authenticated
+  using (status = 'visible'
+    and exists (select 1 from public.posts p
+                where p.id = post_id and p.status = 'published'));
+
+drop policy if exists post_comments_public_insert on public.post_comments;
+create policy post_comments_public_insert on public.post_comments
+  for insert to anon, authenticated
+  with check (
+    char_length(btrim(name)) between 2 and 40
+    and char_length(btrim(body)) between 2 and 500
+    and status = 'visible'
+    and (select count(*) from regexp_matches(body, 'https?://', 'g')) <= 1
+    and exists (select 1 from public.posts p
+                where p.id = post_id and p.status = 'published')
+  );
+
+drop policy if exists post_comments_admin_all on public.post_comments;
+create policy post_comments_admin_all on public.post_comments
+  for all to authenticated
+  using (public.is_admin()) with check (public.is_admin());
+
+grant insert, delete on public.post_likes to anon, authenticated;
+grant select, update, delete on public.post_likes to authenticated;
+revoke select, update on public.post_likes from anon;
+grant select, insert on public.post_comments to anon, authenticated;
+grant update, delete on public.post_comments to authenticated;
+
+-- عدّادات آمنة بلا كشف device_id
+create or replace function public.post_like_counts()
+returns table (post_id uuid, cnt bigint)
+language sql stable security definer set search_path = public
+as $$ select post_id, count(*) from public.post_likes group by post_id $$;
+
+create or replace function public.post_comment_counts()
+returns table (post_id uuid, cnt bigint)
+language sql stable security definer set search_path = public
+as $$ select post_id, count(*) from public.post_comments
+      where status = 'visible' group by post_id $$;
+
+create or replace function public.my_liked_posts(p_device_id text)
+returns table (post_id uuid)
+language sql stable security definer set search_path = public
+as $$ select post_id from public.post_likes where device_id = p_device_id $$;
+
+grant execute on function public.post_like_counts() to anon, authenticated;
+grant execute on function public.post_comment_counts() to anon, authenticated;
+grant execute on function public.my_liked_posts(text) to anon, authenticated;
+
 -- ============================================================
 -- منشورات بذرة تجريبية (10) مبنية على تقارير منشورة عن الإدارة
 -- أصلها غالباً المكتب الصحفي للشرطة. موسومة «منشور تجريبي»
 -- وقابلة للتعديل أو الحذف من لوحة التحكم. إعادة تشغيل الملف
--- لا تكررها (on conflict slug)، لكن حذفها ثم إعادة التشغيل يعيدها.
+-- إعادة التشغيل تحدّث صورة/نص البذرة فقط (slug يبدأ بـ seed-) ولا تمس منشورات الإدارة.
 -- ============================================================
 insert into public.posts
   (slug,title,summary,body,type,state,locality,unit,event_date,published_at,tags,image_url,image_alt,pinned,urgent,status,reference,claim_place,claim_deadline)
@@ -289,7 +415,9 @@ values
 
 المصدر: تقرير منشور في المسار نيوز بتاريخ 15 ديسمبر 2026، وأصله المكتب الصحفي للشرطة. منشور تجريبي قابل للتعديل من لوحة التحكم.',
  'زيارة ميدانية','الخرطوم','محليات ولاية الخرطوم','عام','2026-12-15','2026-12-15T08:24:51+02:00',
- array['منشور تجريبي','زيارات ميدانية','أعياد الشرطة'],'','',true,false,'published','SEED-2026-01','',null),
+ array['منشور تجريبي','زيارات ميدانية','أعياد الشرطة'],
+ 'https://almasarnews.com/wp-content/uploads/2026/12/WhatsApp-Image-2026-12-15-at-6.51.07-AM-2.jpeg',
+ 'زيارات ميدانية لأسر الشهداء والمتقاعدين بالخرطوم',true,false,'published','SEED-2026-01','',null),
 ('seed-consumer-complex-khartoum-west',
  'تفقد المجمع الاستهلاكي بالخرطوم غرب لخدمة المتقاعدين وأسر الشهداء',
  'تفقد مدير الإدارة المجمع الاستهلاكي بالخرطوم غرب ضمن مشروعات تطوير خدمات المتقاعدين وأسر الشهداء وتخفيف أعباء المعيشة.',
@@ -299,7 +427,9 @@ values
 
 المصدر: منشور المكتب الصحفي للشرطة وتقرير المسار نيوز بتاريخ 12 نوفمبر 2026. منشور تجريبي قابل للتعديل من لوحة التحكم.',
  'خدمة ومنفعة','الخرطوم','الخرطوم غرب','عام','2026-11-12','2026-11-12T12:00:00+02:00',
- array['منشور تجريبي','مجمع استهلاكي'],'','',false,false,'published','SEED-2026-02','المجمع الاستهلاكي بالخرطوم غرب',null),
+ array['منشور تجريبي','مجمع استهلاكي'],
+ 'https://almasarnews.com/wp-content/uploads/2026/11/WhatsApp-Image-2026-11-13-at-10.57.26-AM.jpeg',
+ 'المجمع الاستهلاكي بالخرطوم غرب',false,false,'published','SEED-2026-02','المجمع الاستهلاكي بالخرطوم غرب',null),
 ('seed-subsidized-parcels-launch',
  'تدشين توزيع الطرود السلعية بأسعار مخفضة للمستفيدين',
  'دشنت الإدارة توزيع الطرود السلعية بأسعار مخفضة للمتقاعدين وأسر الشهداء عبر المجمع الاستهلاكي بالخرطوم غرب.',
@@ -309,7 +439,9 @@ values
 
 المصدر: منشور المكتب الصحفي للشرطة وتقرير المسار نيوز بتاريخ 12 نوفمبر 2026. منشور تجريبي قابل للتعديل من لوحة التحكم.',
  'إعلان مهم','الخرطوم','الخرطوم غرب','عام','2026-11-12','2026-11-12T13:00:00+02:00',
- array['منشور تجريبي','طرود سلعية'],'','',true,false,'published','SEED-2026-03','المجمع الاستهلاكي بالخرطوم غرب',null),
+ array['منشور تجريبي','طرود سلعية'],
+ 'https://almasarnews.com/wp-content/uploads/2026/11/WhatsApp-Image-2026-11-13-at-10.57.26-AM.jpeg',
+ 'تدشين توزيع الطرود السلعية بأسعار مخفضة',true,false,'published','SEED-2026-03','المجمع الاستهلاكي بالخرطوم غرب',null),
 ('seed-occasion-awnings-service',
  'صيوانات المناسبات في خدمة أسر المستفيدين',
  'توفر الإدارة صيوانات المناسبات لأسر المتقاعدين والشهداء والجرحى في مناسباتهم الاجتماعية ضمن حزمة الخدمات والمنافع.',
@@ -381,5 +513,13 @@ values
 
 المصدر: تقرير النيلين بتاريخ 26 مارس 2024 نقلاً عن المكتب الصحفي للشرطة. منشور تجريبي قابل للتعديل من لوحة التحكم.',
  'خدمة ومنفعة','الشمالية','دنقلا','عام','2024-03-26','2024-03-26T11:10:28+02:00',
- array['منشور تجريبي','الولاية الشمالية','طرد سلعي'],'','',false,false,'published','SEED-2026-10','دنقلا',null)
-on conflict (slug) do nothing;
+ array['منشور تجريبي','الولاية الشمالية','طرد سلعي'],
+ 'https://www.alnilin.com/wp-content/uploads/2023/10/dongola_2121.jpg',
+ 'دنقلا بالولاية الشمالية',false,false,'published','SEED-2026-10','دنقلا',null)
+on conflict (slug) do update set
+  title = excluded.title,
+  summary = excluded.summary,
+  body = excluded.body,
+  image_url = excluded.image_url,
+  image_alt = excluded.image_alt
+where public.posts.slug like 'seed-%';

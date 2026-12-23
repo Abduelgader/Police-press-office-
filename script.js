@@ -120,49 +120,297 @@ async function loadInquiries(){
 function publishedPosts(){ const now=new Date(); return posts.filter(p=>p.status==="published" && (!p.published_at || new Date(p.published_at)<=now)); }
 
 /* ---------- العرض العام ---------- */
-function announcementStatus(p){
-  if(!p.claim_deadline) return "";
-  const end=new Date(p.claim_deadline+"T23:59:59");
-  return end>=new Date()
-    ? '<span class="badge live">جارٍ حتى '+fmtDate(p.claim_deadline)+'</span>'
-    : '<span class="badge ended">انتهى '+fmtDate(p.claim_deadline)+'</span>';
+/* ---------- تفاعل المنشورات: إعجاب وتعليقات ومشاركة (تصميم قريب لفيسبوك) ---------- */
+const ICON_HEART='<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.7C6.4 17 3 13.6 3 9.9 3 7.2 5 5 7.6 5c1.7 0 3.3.9 4.4 2.3C13.1 5.9 14.7 5 16.4 5 19 5 21 7.2 21 9.9c0 3.7-3.4 7.1-9 10.8z"/></svg>';
+const ICON_COMMENT='<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-8 8H4l-1 1V12a8 8 0 0 1 8-8h2a8 8 0 0 1 8 8z"/><path d="M8.5 11h7M8.5 14.5h4"/></svg>';
+const ICON_SHARE='<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 5.5 19 3l-2.5 6"/><path d="M19 3c-4 1.5-7 4.5-8.5 9"/><path d="M11 5H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-5"/></svg>';
+const ICON_WA='<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.2 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.4-.7-2.9-1.2-4.7-4.1-4.9-4.3-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .6l-.4.6-.4.5c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1.1 2.2 1.4 2.5 1.6.3.1.5.1.7-.1l1-1.2c.2-.3.4-.2.7-.1l2.1 1c.3.2.5.3.6.4 0 .1 0 .7-.2 1.2z"/></svg>';
+const ICON_IG='<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="1" fill="currentColor" stroke="none"/></svg>';
+const ICON_X='<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M17.8 3h3l-6.7 7.7L22 21h-6.2l-4.8-6.3L5.4 21h-3l7.2-8.2L2 3h6.4l4.4 5.8L17.8 3zm-1.1 16.1h1.7L7.4 4.8H5.6l11.1 14.3z"/></svg>';
+const ICON_LINK='<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M10 14a5 5 0 0 0 7.1 0l2.8-2.8a5 5 0 0 0-7-7.1L11.5 5.4"/><path d="M14 10a5 5 0 0 0-7.1 0L4.1 12.8a5 5 0 0 0 7 7.1l1.4-1.3"/></svg>';
+
+function deviceId(){
+  let id=localStorage.getItem("spp_device_id");
+  if(!id){ id=(crypto.randomUUID?crypto.randomUUID():"dev-"+Date.now()+"-"+Math.random().toString(36).slice(2,12));
+    localStorage.setItem("spp_device_id",id); }
+  return id;
 }
-function badges(p){
-  return `<div class="badges">
-    ${p.urgent?'<span class="badge urgent">عاجل</span>':""}
-    <span class="badge type">${esc(p.type)}</span>
-    ${p.state?`<span class="badge">${esc(p.state)}</span>`:""}
-    ${p.unit?`<span class="badge">${esc(p.unit)}</span>`:""}
-    ${announcementStatus(p)}
-    ${isDemo(p)?'<span class="badge demo">تجريبي</span>':""}
+const likeCounts={}, commentCounts={}, myLikes=new Set(JSON.parse(localStorage.getItem("spp_my_likes")||"[]"));
+let engagementLoaded=false;
+function saveMyLikes(){ localStorage.setItem("spp_my_likes",JSON.stringify([...myLikes])); }
+function previewLikes(){ try{return JSON.parse(localStorage.getItem("spp_likes")||"{}");}catch(e){return{};} }
+function previewComments(){ try{return JSON.parse(localStorage.getItem("spp_comments")||"[]");}catch(e){return[];} }
+
+async function loadEngagement(){
+  if(engagementLoaded) return; engagementLoaded=true;
+  try{
+    if(!SUPABASE_ON){
+      const likes=previewLikes();
+      Object.entries(likes).forEach(([pid,arr])=>likeCounts[pid]=(arr||[]).length);
+      previewComments().filter(c=>c.status!=="hidden").forEach(c=>commentCounts[c.post_id]=(commentCounts[c.post_id]||0)+1);
+    }else{
+      const [lc,cc,mine]=await Promise.all([
+        sbFetch("/rest/v1/rpc/post_like_counts",{method:"POST",body:"{}"}),
+        sbFetch("/rest/v1/rpc/post_comment_counts",{method:"POST",body:"{}"}),
+        sbFetch("/rest/v1/rpc/my_liked_posts",{method:"POST",body:JSON.stringify({p_device_id:deviceId()})})
+      ]);
+      (lc||[]).forEach(r=>likeCounts[r.post_id]=Number(r.cnt)||0);
+      (cc||[]).forEach(r=>commentCounts[r.post_id]=Number(r.cnt)||0);
+      (mine||[]).forEach(r=>myLikes.add(String(r.post_id))); saveMyLikes();
+    }
+  }catch(e){ /* جداول التفاعل لم تُنشأ بعد: تبقى العدادات محلية حتى تشغيل SQL */ }
+  document.querySelectorAll("[data-post-card]").forEach(updateCardCounts);
+}
+function updateCardCounts(card){
+  const pid=card.dataset.postCard;
+  const lc=card.querySelector("[data-like-count]"), cc=card.querySelector("[data-comment-count]");
+  const likeBtn=card.querySelector("[data-like-btn]");
+  if(lc) lc.textContent=likeCounts[pid]||0;
+  if(cc) cc.textContent=commentCounts[pid]||0;
+  if(likeBtn){ const on=myLikes.has(String(pid));
+    likeBtn.classList.toggle("liked",on); likeBtn.setAttribute("aria-pressed",String(on)); }
+}
+function shareMenuHtml(p){
+  return `<div class="share-menu" role="menu" hidden>
+    <button type="button" role="menuitem" data-share="fb">${ICON_FB}<span>مشاركة في فيسبوك</span></button>
+    <button type="button" role="menuitem" data-share="wa">${ICON_WA}<span>مشاركة في واتساب</span></button>
+    <button type="button" role="menuitem" data-share="ig">${ICON_IG}<span>مشاركة في إنستجرام</span></button>
+    <button type="button" role="menuitem" data-share="x">${ICON_X}<span>مشاركة في منصة إكس</span></button>
+    <button type="button" role="menuitem" data-share="copy">${ICON_LINK}<span>نسخ الرابط</span></button>
+    ${navigator.share?`<button type="button" role="menuitem" data-share="native">${ICON_SHARE}<span>المشاركة عبر النظام…</span></button>`:""}
   </div>`;
 }
-function cardHtml(p, pinned=false){
-  const media = p.image_url
-    ? `<a class="card-media" href="#/p/${encodeURIComponent(p.slug)}"><img src="${esc(p.image_url)}" alt="${esc(p.image_alt||"")}" loading="lazy"></a>`
-    : "";
-  const shareText = encodeURIComponent(p.title+"\n"+postUrl(p));
-  return `<article class="card ${pinned?"pinned-card":""}">
+function commentsHtml(p){
+  return `<section class="comments" hidden aria-label="تعليقات المنشور">
+    <div class="comments-list"><p class="comments-loading">جاري تحميل التعليقات…</p></div>
+    <form class="comment-form" novalidate>
+      <label class="field">اسمك<input name="cname" maxlength="40" autocomplete="name" placeholder="الاسم الكريم"></label>
+      <label class="field">تعليقك<textarea name="cbody" maxlength="500" rows="2" placeholder="اكتب تعليقك باحترام…"></textarea></label>
+      <label class="hp" aria-hidden="true">اترك هذا الحقل فارغاً<input name="website" tabindex="-1" autocomplete="off"></label>
+      <div class="comment-foot">
+        <small>تنبيه: لا تكتب بيانات شخصية أو أرقام هواتف في التعليقات، ولا تدفع أي مال لمن يطلب ذلك.</small>
+        <button class="btn green small" type="submit">نشر التعليق</button>
+      </div>
+      <p class="comment-msg" role="status"></p>
+    </form>
+  </section>`;
+}
+function savedSlugs(){ try{return JSON.parse(localStorage.getItem("spp_saved")||"[]");}catch(e){return[];} }
+function isSaved(p){ return savedSlugs().includes(p.slug); }
+function toggleSaved(p){
+  const arr=savedSlugs(); const i=arr.indexOf(p.slug);
+  if(i>=0) arr.splice(i,1); else arr.unshift(p.slug);
+  localStorage.setItem("spp_saved",JSON.stringify(arr));
+  return i<0;
+}
+function dotsMenuHtml(p){
+  return `<span class="dots-wrap">
+    <button type="button" class="dots-btn" data-dots-btn aria-haspopup="menu" aria-expanded="false" aria-label="خيارات المنشور">⋯</button>
+    <div class="share-menu dots-menu" role="menu" hidden>
+      <button type="button" role="menuitem" data-dot="share">${ICON_SHARE}<span>مشاركة المنشور</span></button>
+      <button type="button" role="menuitem" data-dot="copy">${ICON_LINK}<span>نسخ الرابط</span></button>
+      <button type="button" role="menuitem" data-dot="save">${ICON_COMMENT}<span>${isSaved(p)?"إلغاء حفظ المنشور":"حفظ المنشور"}</span></button>
+      <button type="button" role="menuitem" data-dot="report">${ICON_EYE}<span>إبلاغ الإدارة</span></button>
+    </div></span>`;
+}
+function cardHtml(p, pinned=false, opts={}){
+  const pid=String(p.id);
+  const full=(p.body||"").trim();
+  const excerpt=(p.summary||full.slice(0,220)).trim();
+  const hasMore=full.length>excerpt.length+10;
+  const expanded=!!opts.expanded;
+  const media=p.image_url
+    ? `<a class="card-media" href="#/p/${encodeURIComponent(p.slug)}" aria-label="فتح المنشور"><img src="${esc(p.image_url)}" alt="${esc(p.image_alt||"")}" loading="lazy"></a>`:"";
+  return `<article class="card fb-card ${pinned?"pinned-card":""}" data-post-card="${esc(pid)}" data-slug="${esc(p.slug)}">
     <div class="card-head">
       <img class="card-avatar" src="${esc(logoSrc())}" alt="">
       <div class="card-head-text">
         <strong>${esc(ORG())}</strong>
-        <small>${fmtDate(p.published_at)}${p.reference?` · <bdi>${esc(p.reference)}</bdi>`:""}</small>
+        <small>${fmtDate(p.published_at)}${p.state?" · "+esc(p.state):""}${pinned?" · مثبّت":""}${p.urgent?' · <span class="urgent-text">عاجل</span>':""}</small>
       </div>
-      ${pinned?'<span class="badge pin">مثبّت</span>':""}
+      ${dotsMenuHtml(p)}
     </div>
-    <div class="card-body">${badges(p)}
+    <div class="card-body">
       <h3><a href="#/p/${encodeURIComponent(p.slug)}">${esc(p.title)}</a></h3>
-      <p class="summary">${esc(p.summary||"")}</p>
+      <p class="post-text"><span class="post-excerpt" ${expanded?"hidden":""}>${esc(excerpt)}${hasMore?' <button type="button" class="read-more" data-read-more>قراءة المزيد</button>':""}</span><span class="post-full" ${expanded?"":"hidden"}>${esc(full)}${hasMore&&!opts.detail?' <button type="button" class="read-more" data-read-less>عرض أقل</button>':""}</span></p>
+      ${p.claim_place||p.claim_deadline?`<p class="post-meta-line">${p.claim_place?esc(p.claim_place):""}${p.claim_deadline?(p.claim_place?" · ":"")+(new Date(p.claim_deadline+"T23:59:59")>=new Date()?"جارٍ حتى ":"انتهى ")+fmtDate(p.claim_deadline):""}</p>`:""}
     </div>
     ${media}
-    <div class="card-actions">
-      <a href="#/p/${encodeURIComponent(p.slug)}">اقرأ التفاصيل</a>
-      <a target="_blank" rel="noopener" href="https://wa.me/?text=${shareText}">مشاركة واتساب</a>
-      <button type="button" data-copy-link="${esc(p.slug)}">نسخ الرابط</button>
+    <div class="counts-row">
+      <span class="count-item">${ICON_HEART}<b data-like-count>${likeCounts[pid]||0}</b> إعجاب</span>
+      <button type="button" class="count-item count-btn" data-comments-btn>${ICON_COMMENT}<b data-comment-count>${commentCounts[pid]||0}</b> تعليق</button>
     </div>
+    <div class="card-actions fb-actions">
+      <button type="button" data-like-btn aria-pressed="${myLikes.has(pid)}">${ICON_HEART}<span>إعجاب</span></button>
+      <button type="button" data-comments-btn>${ICON_COMMENT}<span>تعليقات</span></button>
+      <span class="share-wrap">
+        <button type="button" data-share-btn aria-haspopup="menu" aria-expanded="false">${ICON_SHARE}<span>مشاركة</span></button>
+        ${shareMenuHtml(p)}
+      </span>
+    </div>
+    ${commentsHtml(p)}
   </article>`;
 }
+function findPostByCard(card){
+  return posts.find(x=>String(x.id)===card.dataset.postCard)
+      || publishedPosts().find(x=>x.slug===card.dataset.slug);
+}
+async function toggleLike(card){
+  const p=findPostByCard(card); if(!p) return;
+  const pid=String(p.id), on=myLikes.has(pid);
+  /* تحديث فوري متفائل ثم حفظ */
+  if(on){ myLikes.delete(pid); likeCounts[pid]=Math.max(0,(likeCounts[pid]||1)-1); }
+  else{ myLikes.add(pid); likeCounts[pid]=(likeCounts[pid]||0)+1;
+    const b=card.querySelector("[data-like-btn]"); b.classList.remove("pop"); void b.offsetWidth; b.classList.add("pop"); }
+  saveMyLikes(); updateCardCounts(card);
+  try{
+    if(!SUPABASE_ON){
+      const likes=previewLikes(); const arr=new Set(likes[pid]||[]);
+      on?arr.delete(deviceId()):arr.add(deviceId());
+      likes[pid]=[...arr]; localStorage.setItem("spp_likes",JSON.stringify(likes));
+    }else if(on){
+      await sbFetch("/rest/v1/post_likes?post_id=eq."+encodeURIComponent(pid)+"&device_id=eq."+encodeURIComponent(deviceId()),
+        {method:"DELETE",headers:{Prefer:"return=minimal"}});
+    }else{
+      await sbFetch("/rest/v1/post_likes",{method:"POST",
+        body:JSON.stringify({post_id:pid,device_id:deviceId()}),headers:{Prefer:"return=minimal"}});
+    }
+  }catch(e){ /* الجدول غير موجود بعد: يبقى الإعجاب محفوظاً في الجهاز */ }
+}
+async function loadComments(card){
+  const p=findPostByCard(card); const list=card.querySelector(".comments-list");
+  if(!p||!list) return;
+  list.innerHTML='<p class="comments-loading">جاري تحميل التعليقات…</p>';
+  let rows=[];
+  try{
+    if(!SUPABASE_ON) rows=previewComments().filter(c=>String(c.post_id)===String(p.id)&&c.status!=="hidden");
+    else rows=await sbFetch("/rest/v1/post_comments?select=id,name,body,created_at&post_id=eq."
+      +encodeURIComponent(p.id)+"&status=eq.visible&order=created_at.asc")||[];
+  }catch(e){ rows=[]; }
+  commentCounts[String(p.id)]=rows.length; updateCardCounts(card);
+  list.innerHTML=rows.length?rows.map(c=>`<div class="comment">
+      <span class="comment-avatar" aria-hidden="true">${esc((c.name||"ز").trim().charAt(0)||"ز")}</span>
+      <div class="comment-bubble"><strong>${esc(c.name)}</strong>
+      <p>${esc(c.body)}</p><small>${fmtDateTime(c.created_at)}</small></div></div>`).join("")
+    :'<p class="comments-empty">لا تعليقات بعد. كن أول من يعلّق باحترام.</p>';
+}
+async function submitComment(card,form){
+  const p=findPostByCard(card); if(!p) return;
+  const msg=form.querySelector(".comment-msg");
+  const name=form.elements.namedItem("cname").value.trim();
+  const body=form.elements.namedItem("cbody").value.trim();
+  if(form.elements.namedItem("website").value) return; /* فخ سبام */
+  if(name.length<2){ msg.textContent="اكتب اسمك أولاً."; return; }
+  if(body.length<2){ msg.textContent="اكتب تعليقاً قبل النشر."; return; }
+  if((body.match(/https?:\/\//g)||[]).length>1){ msg.textContent="رابط واحد يكفي في التعليق."; return; }
+  const last=Number(localStorage.getItem("spp_last_comment")||0);
+  if(Date.now()-last<20000){ msg.textContent="انتظر قليلاً قبل تعليق آخر."; return; }
+  const btn=form.querySelector("[type=submit]"); btn.disabled=true; msg.textContent="جارٍ النشر…";
+  try{
+    const row={post_id:p.id,name,body,status:"visible"};
+    if(!SUPABASE_ON){
+      const all=previewComments();
+      all.push({id:"c-"+Date.now(),...row,created_at:new Date().toISOString()});
+      localStorage.setItem("spp_comments",JSON.stringify(all));
+    }else{
+      await sbFetch("/rest/v1/post_comments",{method:"POST",body:JSON.stringify(row),headers:{Prefer:"return=minimal"}});
+    }
+    localStorage.setItem("spp_last_comment",String(Date.now()));
+    form.reset(); msg.textContent=""; toast("اتنشر تعليقك ✓");
+    await loadComments(card);
+  }catch(e){
+    msg.textContent="تعذر نشر التعليق الآن. قد يحتاج الموقع تشغيل ملف SQL الأحدث.";
+  }finally{ btn.disabled=false; }
+}
+async function doShare(card,kind){
+  const p=findPostByCard(card); if(!p) return;
+  const url=postUrl(p), text=p.title+"\n"+url;
+  if(kind==="fb") window.open("https://www.facebook.com/sharer/sharer.php?u="+encodeURIComponent(url),"_blank","noopener");
+  else if(kind==="wa") window.open("https://wa.me/?text="+encodeURIComponent(text),"_blank","noopener");
+  else if(kind==="x") window.open("https://twitter.com/intent/tweet?text="+encodeURIComponent(p.title)+"&url="+encodeURIComponent(url),"_blank","noopener");
+  else if(kind==="copy") copyText(url,"اتنسخ الرابط ✓");
+  else if(kind==="ig"){
+    /* إنستجرام لا يقبل رابط مشاركة ويب مباشر: مشاركة النظام أو نسخ الرابط */
+    if(navigator.share){ try{ await navigator.share({title:p.title,text:p.title,url}); }catch(e){} }
+    else{ await copyText(url,"اتنسخ الرابط — الصقه في إنستجرام ✓"); }
+  }
+  else if(kind==="native"&&navigator.share){
+    try{ await navigator.share({title:p.title,text:p.title,url}); }catch(e){}
+  }
+}
+function bindEngagement(){
+  document.addEventListener("click",e=>{
+    const card=e.target.closest("[data-post-card]");
+    document.querySelectorAll(".share-menu:not([hidden])").forEach(m=>{
+      if(!e.target.closest(".share-wrap")&&!e.target.closest(".dots-wrap")){ m.hidden=true;
+        const b=m.closest(".share-wrap").querySelector("[data-share-btn]");
+        if(b) b.setAttribute("aria-expanded","false"); }
+    });
+    if(!card) return;
+    if(e.target.closest("[data-read-more]")){
+      card.querySelector(".post-excerpt").hidden=true;
+      card.querySelector(".post-full").hidden=false; return;
+    }
+    if(e.target.closest("[data-read-less]")){
+      card.querySelector(".post-full").hidden=true;
+      card.querySelector(".post-excerpt").hidden=false; return;
+    }
+    if(e.target.closest("[data-like-btn]")){ toggleLike(card); return; }
+    if(e.target.closest("[data-comments-btn]")){
+      const sec=card.querySelector(".comments");
+      sec.hidden=!sec.hidden;
+      if(!sec.hidden){ loadComments(card);
+        const i=sec.querySelector("[name=cname]"); if(i) setTimeout(()=>i.focus({preventScroll:true}),60); }
+      return;
+    }
+    const shareBtn=e.target.closest("[data-share-btn]");
+    if(shareBtn){
+      const menu=card.querySelector(".share-wrap .share-menu");
+      const open=menu.hidden;
+      document.querySelectorAll(".share-menu").forEach(m=>m.hidden=true);
+      menu.hidden=!open; shareBtn.setAttribute("aria-expanded",String(open)); return;
+    }
+    const dotsBtn=e.target.closest("[data-dots-btn]");
+    if(dotsBtn){
+      const menu=card.querySelector(".dots-menu"); const open=menu.hidden;
+      document.querySelectorAll(".share-menu").forEach(m=>m.hidden=true);
+      menu.hidden=!open; dotsBtn.setAttribute("aria-expanded",String(open)); return;
+    }
+    const dot=e.target.closest("[data-dot]");
+    if(dot){
+      card.querySelector(".dots-menu").hidden=true;
+      const p=findPostByCard(card); if(!p) return;
+      if(dot.dataset.dot==="share"){
+        const menu=card.querySelector(".share-wrap .share-menu");
+        document.querySelectorAll(".share-menu").forEach(m=>m.hidden=true);
+        if(menu) menu.hidden=false;
+      }else if(dot.dataset.dot==="copy") copyText(postUrl(p),"اتنسخ الرابط ✓");
+      else if(dot.dataset.dot==="save"){
+        const nowSaved=toggleSaved(p);
+        dot.querySelector("span").textContent=nowSaved?"إلغاء حفظ المنشور":"حفظ المنشور";
+        toast(nowSaved?"اتحفظ المنشور في «المحفوظة» ✓":"اتشال من المحفوظة");
+        if(location.hash==="#/saved") route();
+      }else if(dot.dataset.dot==="report"){
+        toast("بلّغ الإدارة من نموذج تواصل معنا");
+        location.hash="#/contact";
+      }
+      return;
+    }
+    const item=e.target.closest("[data-share]");
+    if(item){ card.querySelector(".share-wrap .share-menu").hidden=true; doShare(card,item.dataset.share); }
+  });
+  document.addEventListener("submit",e=>{
+    if(e.target.classList&&e.target.classList.contains("comment-form")){
+      e.preventDefault();
+      const card=e.target.closest("[data-post-card]");
+      if(card) submitComment(card,e.target);
+    }
+  });
+  document.addEventListener("keydown",e=>{
+    if(e.key==="Escape") document.querySelectorAll(".share-menu").forEach(m=>m.hidden=true);
+  });
+}
+
 function sideStatsHtml(pubCount){
   const items=[
     ["3","فئات مستفيدة"],
@@ -191,16 +439,13 @@ function pageInfoHtml(pubCount){
       <a href="#/about">عن الإدارة</a>
       <a href="#/projects">المشروعات والشراكات</a>
       <a href="#/contact">تواصل معنا والدعم الفني</a>
+      <a href="#/saved">المنشورات المحفوظة</a>
+      <a href="#/login">دخول مستفيد / إدارة</a>
       ${fb?`<a class="fb-link" href="${esc(fb)}" target="_blank" rel="noopener" aria-label="صفحتنا في فيسبوك">${ICON_FB}<span>فيسبوك</span></a>`:""}
     </nav>
   </aside>`;
 }
-function bindCopyButtons(){
-  document.querySelectorAll("[data-copy-link]").forEach(b=>b.onclick=()=>{
-    const p=publishedPosts().find(x=>x.slug===b.dataset.copyLink);
-    if(p) copyText(postUrl(p),"اتنسخ الرابط ✓");
-  });
-}
+function bindCopyButtons(){ document.querySelectorAll("[data-post-card]").forEach(updateCardCounts); loadEngagement(); }
 function filteredPosts(){
   const q = normalizeAr(filters.q);
   return publishedPosts().filter(p=>{
@@ -358,38 +603,29 @@ function renderPost(slug){
   if(!p){ $("#main").innerHTML=`<div class="empty">المنشور غير موجود أو غير منشور.<br><a href="#/media">عودة للمركز الإعلامي</a></div>`; return; }
   document.title = p.title+" | "+ORG();
   const related = publishedPosts().filter(x=>x.id!==p.id && (x.state===p.state||x.type===p.type)).slice(0,4);
-  const shareText = encodeURIComponent(p.title+"\n"+postUrl(p));
   $("#main").innerHTML = `
-  <p><a href="#/media">← المركز الإعلامي</a></p>
-  <article class="post">${badges(p)}
-    <h1>${esc(p.title)}</h1>
-    <p style="color:var(--muted);margin:0">${esc(p.summary||"")}</p>
-    ${p.image_url?`<figure class="post-media"><img src="${esc(p.image_url)}" alt="${esc(p.image_alt||"")}">${p.image_alt?`<figcaption>${esc(p.image_alt)}</figcaption>`:""}</figure>`:""}
-    <dl class="meta-table">
-      <div><dt>الرقم المرجعي</dt><dd><bdi>${esc(p.reference||"—")}</bdi></dd></div>
-      <div><dt>الولاية / المحلية</dt><dd>${esc(p.state||"—")}${p.locality?" · "+esc(p.locality):""}</dd></div>
-      <div><dt>الفئة المستهدفة</dt><dd>${esc(p.unit||"—")}</dd></div>
-      <div><dt>تاريخ الحدث</dt><dd>${fmtDate(p.event_date)}</dd></div>
-      <div><dt>تاريخ النشر</dt><dd>${fmtDateTime(p.published_at)}</dd></div>
-      <div><dt>آخر تحديث</dt><dd>${fmtDateTime(p.updated_at)}</dd></div>
-      ${p.claim_place?`<div><dt>مكان / موعد الإعلان</dt><dd>${esc(p.claim_place)}</dd></div>`:""}
-      ${p.claim_deadline?`<div><dt>انتهاء الإعلان</dt><dd>${fmtDate(p.claim_deadline)}</dd></div>`:""}
-    </dl>
-    <div class="post-body">${esc(p.body||"")}</div>
-    ${(p.tags||[]).length?`<div class="badges" style="margin-top:16px">${p.tags.map(t=>`<span class="badge">#${esc(t)}</span>`).join("")}</div>`:""}
-    <div class="share-row">
-      <a class="btn gold small" target="_blank" rel="noopener" href="https://wa.me/?text=${shareText}">مشاركة واتساب</a>
-      <a class="btn small" target="_blank" rel="noopener" href="https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(postUrl(p))}">${ICON_FB} مشاركة فيسبوك</a>
-      <button class="btn ghost small" id="btn-copy-link" type="button">نسخ الرابط</button>
-      <button class="btn ghost small" id="btn-copy-text" type="button">نسخ نص الإعلان</button>
-      <button class="btn ghost small" id="btn-print" type="button">طباعة الإعلان</button>
-    </div>
-  </article>
+  <p><a class="btn ghost small" href="#/media">← المركز الإعلامي</a></p>
+  <div class="feed post-feed">${cardHtml(p,!!p.pinned,{expanded:true,detail:true})}</div>
+  <div class="share-row">
+    <button class="btn ghost small" id="btn-copy-text" type="button">نسخ نص المنشور</button>
+    <button class="btn ghost small" id="btn-print" type="button">طباعة المنشور</button>
+  </div>
   ${related.length?`<h2 class="section-title">منشورات ذات صلة</h2><div class="feed">${related.map(x=>cardHtml(x)).join("")}</div>`:""}`;
   bindCopyButtons();
-  $("#btn-copy-link").onclick=()=>copyText(postUrl(p),"اتنسخ الرابط ✓");
   $("#btn-print").onclick=()=>window.print();
-  $("#btn-copy-text").onclick=()=>copyText(`${p.title}\n${p.reference||""} · ${fmtDate(p.published_at)}\n\n${p.body||""}\n\n"+ORG()+"\n${postUrl(p)}`,"اتنسخ نص الإعلان ✓");
+  $("#btn-copy-text").onclick=()=>copyText(`${p.title}\n${fmtDate(p.published_at)}\n\n${p.body||""}\n\n${ORG()}\n${postUrl(p)}`,"اتنسخ نص المنشور ✓");
+  renderUrgent();
+}
+function renderSaved(){
+  document.title="المنشورات المحفوظة | "+ORG();
+  const slugs=savedSlugs();
+  const list=slugs.map(slug=>publishedPosts().find(x=>x.slug===slug)).filter(Boolean);
+  $("#main").innerHTML=`
+  <section class="hero compact-hero"><div class="gold-rule"></div><h1>المنشورات المحفوظة</h1>
+  <p>منشورات حفظتها على هذا الجهاز من قائمة النقاط الثلاث (⋯) في أي منشور، لتعود إليها وقت ما تشاء. الحفظ محلي في متصفحك وبلا حساب.</p></section>
+  ${list.length?`<div class="feed">${list.map(x=>cardHtml(x)).join("")}</div>`
+    :`<div class="empty">لا منشورات محفوظة بعد. افتح قائمة النقاط الثلاث (⋯) في أي منشور واختر «حفظ المنشور».<br><a href="#/media">تصفح المركز الإعلامي</a></div>`}`;
+  bindCopyButtons();
   renderUrgent();
 }
 
@@ -589,7 +825,7 @@ function renderRegister(){
   document.title="تسجيل المستفيدين | "+ORG();
   $("#main").innerHTML=`
   <section class="hero compact-hero"><div class="gold-rule"></div><h1>تسجيل المستفيدين</h1>
-  <p>سجّل بياناتك الأساسية للاستفادة من خدمات الإدارة. التسجيل مجاني، وسيتواصل معك مكتب الخدمة في ولايتك لاستكمال الإجراءات والتحقق من المستندات.</p></section>
+  <p>أنشئ حساب مستفيد ببياناتك وبريدك وكلمة سر. التسجيل مجاني، وحسابك يكون <strong>بانتظار موافقة الإدارة</strong> حتى تقبله من لوحة التحكم، ثم تدخل من «دخول مستفيد».</p></section>
   <section class="panel register-panel">
     ${fraudNoticeHtml()}
     <form id="reg-form" novalidate>
@@ -604,18 +840,21 @@ function renderRegister(){
         <label class="field">الولاية *
           <select name="state" required><option value="">اختر الولاية</option>${STATES.map(s=>`<option>${esc(s)}</option>`).join("")}</select></label>
         <label class="field">المحلية / المدينة<input name="locality" maxlength="80" placeholder="مثال: ود مدني"></label>
-        <label class="field">البريد الإلكتروني (اختياري)<input name="email" type="email" dir="ltr" maxlength="120" autocomplete="email" placeholder="name@example.com"></label>
+        <label class="field">البريد الإلكتروني *<input name="email" type="email" dir="ltr" required maxlength="120" autocomplete="email" placeholder="name@example.com"></label>
+        <label class="field">كلمة السر *<span class="pass-wrap"><input name="password" type="password" dir="ltr" required minlength="6" autocomplete="new-password"><button type="button" class="pass-toggle" data-pass-toggle aria-label="إظهار كلمة السر">${ICON_EYE}</button></span></label>
+        <label class="field">تأكيد كلمة السر *<span class="pass-wrap"><input name="password2" type="password" dir="ltr" required minlength="6" autocomplete="new-password"><button type="button" class="pass-toggle" data-pass-toggle aria-label="إظهار كلمة السر">${ICON_EYE}</button></span></label>
         <label class="field full">ملاحظات (اختياري)<textarea name="notes" maxlength="600" placeholder="أي معلومة تساعد مكتب الخدمة، دون بيانات مالية أو طبية حساسة"></textarea></label>
         <label class="field full consent"><input type="checkbox" name="consent" required>
           <span>أوافق على حفظ بياناتي لدى الإدارة لغرض تقديم الخدمات والتواصل معي بشأنها. *</span></label>
         <label class="hp" aria-hidden="true">اترك هذا الحقل فارغاً<input name="website" tabindex="-1" autocomplete="off"></label>
       </div>
-      <button class="btn green" type="submit" id="reg-submit" style="width:100%">إرسال التسجيل</button>
+      <button class="btn green" type="submit" id="reg-submit" style="width:100%">إنشاء حساب مستفيد</button>
+      <p style="text-align:center">لديك حساب مقبول؟ <a href="#/login">دخول مستفيد</a></p>
       <p id="reg-msg" role="status" style="margin-top:12px"></p>
       <p style="color:var(--muted);font-size:.9rem">خيار ثانوي: <a href="${esc(REG_URL())}" target="_blank" rel="noopener">بوابة التسجيل الخارجية المعتمدة</a>. لا تدفع أي رسوم مقابل التسجيل، ولا ترسل بياناتك لأرقام شخصية.</p>
     </form>
   </section>`;
-  const form=$("#reg-form"), msg=$("#reg-msg");
+  const form=$("#reg-form"), msg=$("#reg-msg"); bindPassToggles(form);
   form.onsubmit=async e=>{
     e.preventDefault();
     if(form.website.value) return;
@@ -625,37 +864,205 @@ function renderRegister(){
       category:form.category.value,
       state:form.state.value,
       locality:form.locality.value.trim()||null,
-      email:form.email.value.trim()||null,
+      email:form.email.value.trim().toLowerCase(),
       notes:form.notes.value.trim()||null,
-      status:"new",
+      status:"pending",
       reference:"BEN-"+new Date().getFullYear()+"-"+String(Math.floor(100000+Math.random()*900000))
     };
     if(data.full_name.length<5){msg.textContent="اكتب الاسم الكامل من فضلك.";return;}
     if(!/^[0-9+\s-]{7,20}$/.test(data.phone)){msg.textContent="اكتب رقم هاتف صحيحاً.";return;}
     if(!data.category){msg.textContent="اختر الفئة المستفيدة.";return;}
     if(!data.state){msg.textContent="اختر الولاية.";return;}
-    if(data.email&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(data.email)){msg.textContent="البريد الإلكتروني غير صحيح، أو اتركه فارغاً.";return;}
+    if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(data.email)){msg.textContent="اكتب بريداً إلكترونياً صحيحاً؛ هو اسم دخولك.";return;}
+    if(form.password.value.length<6){msg.textContent="كلمة السر 6 أحرف على الأقل.";return;}
+    if(form.password.value!==form.password2.value){msg.textContent="كلمتا السر غير متطابقتين.";return;}
     if(!form.consent.checked){msg.textContent="وافق على حفظ البيانات لغرض تقديم الخدمة أولاً.";return;}
     const last=Number(localStorage.getItem("spp_last_register")||0);
     if(Date.now()-last<60000){msg.textContent="انتظر دقيقة قبل إرسال تسجيل آخر.";return;}
     $("#reg-submit").disabled=true; msg.textContent="جارٍ إرسال التسجيل…";
     try{
       if(SUPABASE_ON){
-        await sbFetch("/rest/v1/beneficiaries",{method:"POST",body:JSON.stringify(data),headers:{Prefer:"return=minimal"}});
+        const su=await sbFetch("/auth/v1/signup",{method:"POST",
+          body:JSON.stringify({email:data.email,password:form.password.value,
+            data:{full_name:data.full_name}})});
+        const uid=(su&&su.user&&su.user.id)||(su&&su.id)||null;
+        const token=(su&&su.access_token)||null;
+        if(token){ userToken=token; sessionStorage.setItem("spp_user_token",token); }
+        await sbFetch("/rest/v1/beneficiaries",{method:"POST",
+          token:token||undefined,
+          body:JSON.stringify({...data,user_id:uid}),
+          headers:{Prefer:"return=minimal"}});
       }else{
+        const accounts=JSON.parse(localStorage.getItem("spp_accounts")||"[]");
+        if(accounts.some(a=>a.email===data.email)){ msg.textContent="هذا البريد مسجل من قبل؛ سجّل دخولك."; $("#reg-submit").disabled=false; return; }
+        accounts.push({email:data.email,password:form.password.value});
+        localStorage.setItem("spp_accounts",JSON.stringify(accounts));
         const all=JSON.parse(localStorage.getItem("spp_beneficiaries")||"[]");
-        all.unshift({id:"ben-"+Date.now(),...data,created_at:new Date().toISOString()});
+        all.unshift({id:"ben-"+Date.now(),user_id:null,...data,created_at:new Date().toISOString()});
         localStorage.setItem("spp_beneficiaries",JSON.stringify(all));
       }
       localStorage.setItem("spp_last_register",String(Date.now()));
       form.reset();
-      msg.innerHTML=`<span class="success-box">تم استلام تسجيلك بنجاح. رقمك المرجعي: <bdi><strong>${data.reference}</strong></bdi><br>احتفظ به، وسيتواصل معك مكتب الخدمة في ولايتك لاستكمال الإجراءات.</span>`;
+      msg.innerHTML=`<span class="success-box">تم إنشاء حسابك، وهو الآن <strong>بانتظار موافقة الإدارة</strong>. رقمك المرجعي: <bdi><strong>${data.reference}</strong></bdi><br>بعد القبول سجّل دخولك من «دخول مستفيد» ببريدك وكلمة سرك. لا تدفع أي رسوم مقابل القبول.</span>`;
       toast("تم التسجيل ✓");
     }catch(err){
-      msg.textContent="تعذر إرسال التسجيل الآن. حاول لاحقاً، أو تواصل عبر صفحة «تواصل معنا».";
+      msg.textContent="تعذر إنشاء الحساب الآن. قد يكون البريد مسجلاً من قبل؛ جرّب تسجيل الدخول، أو تواصل عبر صفحة «تواصل معنا».";
     }finally{ $("#reg-submit").disabled=false; }
   };
   renderUrgent();
+}
+
+/* ---------- دخول نوعان: إدارة / مستفيد (قبول يدوي) ---------- */
+let userToken=sessionStorage.getItem("spp_user_token")||"";
+let currentBeneficiary=null;
+const BEN_STATUS={pending:"بانتظار الموافقة",new:"بانتظار الموافقة",reviewing:"قيد المراجعة",
+  approved:"مقبول",rejected:"مرفوض",archived:"مؤرشف"};
+function jwtClaims(token){
+  try{ return JSON.parse(atob(token.split(".")[1].replace(/-/g,"+").replace(/_/g,"/"))); }
+  catch(e){ return {}; }
+}
+async function fetchMyBeneficiary(){
+  if(!SUPABASE_ON){
+    const email=sessionStorage.getItem("spp_user_email")||"";
+    const all=JSON.parse(localStorage.getItem("spp_beneficiaries")||"[]");
+    return all.find(b=>b.email===email)||null;
+  }
+  if(!userToken) return null;
+  const claims=jwtClaims(userToken);
+  let rows=[];
+  if(claims.sub) rows=await sbFetch("/rest/v1/beneficiaries?select=*&user_id=eq."
+    +encodeURIComponent(claims.sub),{token:userToken})||[];
+  if(!rows.length&&claims.email) rows=await sbFetch("/rest/v1/beneficiaries?select=*&email=eq."
+    +encodeURIComponent(claims.email),{token:userToken})||[];
+  return rows[0]||null;
+}
+function renderLogin(){
+  document.title="تسجيل الدخول | "+ORG();
+  $("#main").innerHTML=`
+  <section class="panel" style="max-width:520px;margin-inline:auto">
+    <h2>تسجيل الدخول</h2>
+    <div class="chips login-tabs" role="tablist" aria-label="نوع الدخول">
+      <button type="button" class="chip active" data-login-tab="beneficiary">دخول مستفيد</button>
+      <button type="button" class="chip" data-login-tab="admin">دخول إدارة</button>
+    </div>
+    <div id="login-beneficiary">
+      <p style="color:var(--muted)">للمستفيدين المقبولين من الإدارة. إن لم يكن لديك حساب،
+      <a href="#/register">أنشئ حساب مستفيد</a> وانتظر موافقة الإدارة.</p>
+      <form id="ben-login-form"><div class="form-grid" style="grid-template-columns:1fr">
+        <label class="field">البريد الإلكتروني<input name="email" type="email" dir="ltr" required autocomplete="username" placeholder="name@example.com"></label>
+        <label class="field">كلمة السر<span class="pass-wrap"><input name="password" type="password" dir="ltr" required autocomplete="current-password"><button type="button" class="pass-toggle" data-pass-toggle aria-label="إظهار كلمة السر">${ICON_EYE}</button></span></label>
+      </div>
+      <p><button class="btn green" type="submit" style="width:100%">دخول المستفيد</button></p>
+      <p id="ben-login-msg" role="status"></p></form>
+    </div>
+    <div id="login-admin" hidden>
+      <div class="notice"><strong>دخول الإدارة مخصص لإدارة المنصة فقط</strong> بحسابها المعتمد،
+      ولا يوجد إنشاء حساب إدارة من هنا.</div>
+      <p><a class="btn" href="#/admin" style="width:100%;text-align:center">الانتقال إلى دخول الإدارة</a></p>
+    </div>
+  </section>`;
+  document.querySelectorAll("[data-login-tab]").forEach(b=>b.onclick=()=>{
+    document.querySelectorAll("[data-login-tab]").forEach(x=>x.classList.toggle("active",x===b));
+    $("#login-beneficiary").hidden=b.dataset.loginTab!=="beneficiary";
+    $("#login-admin").hidden=b.dataset.loginTab!=="admin";
+  });
+  bindPassToggles();
+  $("#ben-login-form").onsubmit=async e=>{
+    e.preventDefault(); const f=e.target,msg=$("#ben-login-msg");
+    msg.textContent="جارٍ التحقق…";
+    const email=f.email.value.trim().toLowerCase(),password=f.password.value;
+    try{
+      if(!SUPABASE_ON){
+        const accounts=JSON.parse(localStorage.getItem("spp_accounts")||"[]");
+        const acc=accounts.find(a=>a.email===email&&a.password===password);
+        if(!acc){ msg.textContent="البريد أو كلمة السر غير صحيحة."; return; }
+        sessionStorage.setItem("spp_user_email",email);
+      }else{
+        const r=await sbFetch("/auth/v1/token?grant_type=password",
+          {method:"POST",body:JSON.stringify({email,password})});
+        userToken=r.access_token; sessionStorage.setItem("spp_user_token",userToken);
+      }
+      currentBeneficiary=await fetchMyBeneficiary();
+      if(!currentBeneficiary){
+        msg.textContent="لا يوجد سجل مستفيد مرتبط بهذا الحساب. أنشئ حساب مستفيد أولاً أو تواصل مع الإدارة.";
+        return;
+      }
+      if(currentBeneficiary.status==="pending"||currentBeneficiary.status==="new"||currentBeneficiary.status==="reviewing"){
+        msg.innerHTML=`<span class="success-box">حسابك <strong>بانتظار موافقة الإدارة</strong>.
+          ستصلك الخدمات بعد قبول طلبك، ويمكنك متابعة الحالة بتسجيل الدخول لاحقاً.
+          رقمك المرجعي: <bdi>${esc(currentBeneficiary.reference||"")}</bdi></span>`;
+        return;
+      }
+      if(currentBeneficiary.status==="rejected"){
+        msg.textContent="نأسف، لم يُقبل طلبك. تواصل مع مكتب الخدمة في ولايتك لمعرفة السبب واستكمال المستندات.";
+        return;
+      }
+      toast("مرحباً بك ✓"); location.hash="#/account";
+    }catch(err){ msg.textContent="تعذر تسجيل الدخول. تحقق من البريد وكلمة السر."; }
+  };
+  renderUrgent();
+}
+async function renderAccount(){
+  document.title="صفحة المستفيد | "+ORG();
+  $("#main").innerHTML=loadingHtml("جاري تحميل المعلومات…");
+  try{ currentBeneficiary=await fetchMyBeneficiary(); }catch(e){ currentBeneficiary=null; }
+  const b=currentBeneficiary;
+  if(!b||b.status!=="approved"){
+    $("#main").innerHTML=`<section class="panel" style="max-width:560px;margin-inline:auto">
+      <h2>صفحة المستفيد</h2>
+      ${b?`<div class="notice">حسابك حالته: <strong>${esc(BEN_STATUS[b.status]||b.status)}</strong>.
+        ${b.status==="rejected"?"تواصل مع مكتب الخدمة في ولايتك.":"ستظهر صفحتك وخدماتك بعد موافقة الإدارة على طلبك."}</div>`
+        :`<div class="notice">سجّل دخولك كمستفيد مقبول لعرض صفحتك.</div>`}
+      <p><a class="btn green" href="#/login">دخول مستفيد</a>
+      <a class="btn ghost" href="#/register">إنشاء حساب مستفيد</a></p></section>`;
+    renderUrgent(); return;
+  }
+  $("#main").innerHTML=`
+  <section class="hero compact-hero"><div class="gold-rule"></div>
+    <h1>مرحباً، ${esc(b.full_name)}</h1>
+    <p>حالة طلبك: <strong>مقبول</strong> · ${esc(b.category)} · ${esc(b.state)}${b.locality?" / "+esc(b.locality):""}</p>
+  </section>
+  <div class="grid-2">
+    <section class="panel"><h2>بياناتي</h2>
+      <table class="simple">
+        <tr><td>الاسم</td><td>${esc(b.full_name)}</td></tr>
+        <tr><td>الهاتف</td><td><bdi>${esc(b.phone)}</bdi></td></tr>
+        <tr><td>البريد</td><td><bdi>${esc(b.email||"")}</bdi></td></tr>
+        <tr><td>الفئة</td><td>${esc(b.category)}</td></tr>
+        <tr><td>الولاية / المحلية</td><td>${esc(b.state)}${b.locality?" / "+esc(b.locality):""}</td></tr>
+        <tr><td>الرقم المرجعي</td><td><bdi>${esc(b.reference||"")}</bdi></td></tr>
+        <tr><td>حالة الطلب</td><td>مقبول</td></tr>
+      </table>
+      <p><button class="btn ghost small" id="ben-logout" type="button">تسجيل خروج</button></p>
+    </section>
+    <section class="panel"><h2>خدمات سريعة</h2>
+      <div class="quick-grid">
+        <a class="quick-card" href="#/services"><strong>دليل الخدمات</strong><span>خدمات فئتك المستفيدة</span></a>
+        <a class="quick-card" href="#/media"><strong>الإعلانات والأخبار</strong><span>مواعيد الطرود والمنح</span></a>
+        <a class="quick-card" href="#/saved"><strong>المنشورات المحفوظة</strong><span>ما حفظته على جهازك</span></a>
+        <a class="quick-card" href="#/contact"><strong>الشكاوى والمقترحات</strong><span>تواصل مع الإدارة</span></a>
+      </div>
+    </section>
+  </div>
+  ${fraudNoticeHtml()}`;
+  $("#ben-logout").onclick=()=>{
+    userToken=""; currentBeneficiary=null;
+    sessionStorage.removeItem("spp_user_token"); sessionStorage.removeItem("spp_user_email");
+    toast("اتسجل خروجك"); location.hash="#/login";
+  };
+  renderUrgent();
+}
+function bindPassToggles(root=document){
+  root.querySelectorAll("[data-pass-toggle]").forEach(btn=>{
+    if(btn._bound) return; btn._bound=true;
+    btn.onclick=()=>{
+      const input=btn.closest(".pass-wrap").querySelector("input");
+      const show=input.type==="password";
+      input.type=show?"text":"password";
+      btn.setAttribute("aria-label",show?"إخفاء كلمة السر":"إظهار كلمة السر");
+      input.focus();
+    };
+  });
 }
 
 /* ---------- لوحة الأدمن ---------- */
@@ -673,7 +1080,9 @@ function renderAdmin(){
       <p><button class="btn" type="submit" style="width:100%">تسجيل الدخول</button></p>
       <p style="text-align:center"><button type="button" class="link-btn" id="forgot-pass">نسيت كلمة المرور؟</button></p>
       <p id="login-msg" role="status"></p></form></section>`;
-    $("#pass-toggle").onclick=()=>{const i=$("#login-form").password;i.type=i.type==="password"?"text":"password";};
+    $("#pass-toggle").onclick=e=>{const i=$("#login-form").password;const show=i.type==="password";
+      i.type=show?"text":"password";
+      e.currentTarget.setAttribute("aria-label",show?"إخفاء كلمة المرور":"إظهار كلمة المرور");i.focus();};
     $("#forgot-pass").onclick=async()=>{const em=$("#login-form").email.value.trim();
       if(!em){$("#login-msg").textContent="اكتب بريد الأدمن أولاً ثم اضغط نسيت كلمة المرور.";return;}
       try{await sbFetch("/auth/v1/recover",{method:"POST",body:JSON.stringify({email:em})});
@@ -706,6 +1115,7 @@ function renderAdmin(){
     <button class="chip ${adminTab==="posts"?"active":""}" data-tab="posts" type="button">المنشورات (${posts.length})</button>
     <button class="chip ${adminTab==="new"?"active":""}" data-tab="new" type="button">${editingId?"تعديل منشور":"منشور جديد"}</button>
     <button class="chip ${adminTab==="inquiries"?"active":""}" data-tab="inquiries" type="button">الشكاوى والمقترحات</button>
+    <button class="chip ${adminTab==="comments"?"active":""}" data-tab="comments" type="button">تعليقات المنشورات</button>
     <button class="chip ${adminTab==="beneficiaries"?"active":""}" data-tab="beneficiaries" type="button">المستفيدون المسجلون</button>
     <button class="chip ${adminTab==="settings"?"active":""}" data-tab="settings" type="button">إعدادات الموقع</button>
   </div>
@@ -716,6 +1126,7 @@ function renderAdmin(){
   else if(adminTab==="new") renderAdminForm();
   else if(adminTab==="settings") renderAdminSettings();
   else if(adminTab==="beneficiaries") renderAdminBeneficiaries();
+  else if(adminTab==="comments") renderAdminComments();
   else renderAdminInquiries();
   renderUrgent();
 }
@@ -723,7 +1134,7 @@ function renderAdminPosts(){
   const sorted=[...posts].sort((a,b)=>new Date(b.published_at||b.updated_at||0)-new Date(a.published_at||a.updated_at||0));
   $("#admin-body").innerHTML=sorted.length?`<div class="admin-list">${sorted.map(p=>`
     <div class="admin-row"><div class="grow"><strong>${esc(p.title)}</strong>
-    <small>${esc(p.type)} · ${esc(p.state||"")} · ${p.status==="published"?"منشور":"مسودة"}${p.pinned?" · مثبّت":""}${p.urgent?" · عاجل":""} · <bdi>${esc(p.reference||"")}</bdi> · ${fmtDate(p.published_at)}</small></div>
+    <small>${esc(p.type)} · ${esc(p.state||"")} · ${p.status==="published"?"منشور":"مسودة"}${p.pinned?" · مثبّت":""}${p.urgent?" · عاجل":""} · ${fmtDate(p.published_at)}</small></div>
     <a class="btn ghost small" href="#/p/${encodeURIComponent(p.slug)}">عرض</a>
     <button class="btn ghost small" data-edit="${esc(p.id)}" type="button">تعديل</button>
     <button class="btn danger small" data-del="${esc(p.id)}" type="button">حذف</button></div>`).join("")}</div>`
@@ -758,10 +1169,9 @@ function renderAdminForm(){
       <label class="field">مكان / موعد الإعلان (إن وجد)<input name="claim_place" maxlength="120" value="${v("claim_place")}"></label>
       <label class="field">تاريخ انتهاء الإعلان<input name="claim_deadline" type="date" value="${v("claim_deadline")}"></label>
       <label class="field full">وسوم (افصل بفاصلة)<input name="tags" value="${esc((p.tags||[]).join("، "))}" placeholder="طرود سلعية، زيارة ميدانية"></label>
-      <label class="field">صورة المنشور<input name="image" type="file" accept="image/*"></label>
+      ${imageFieldHtml("image","صورة المنشور",p.image_url||"")}
       <label class="field">النص البديل للصورة<input name="image_alt" maxlength="160" value="${v("image_alt")}" placeholder="وصف قصير للصورة"></label>
       <label class="field">رابط صورة جاهز (اختياري)<input name="image_url" dir="ltr" value="${v("image_url")}" placeholder="https://…"></label>
-      <label class="field">الرقم المرجعي<input name="reference" dir="ltr" value="${v("reference")}" placeholder="يولد تلقائياً إن ترك فارغاً"></label>
       <label class="field" style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" name="pinned" style="width:auto" ${p.pinned?"checked":""}> منشور مثبّت</label>
       <label class="field" style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" name="urgent" style="width:auto" ${p.urgent?"checked":""}> تنبيه عاجل</label>
     </div>
@@ -769,14 +1179,15 @@ function renderAdminForm(){
     <p style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn gold" type="submit" id="post-save">${editingId?"حفظ التعديل":"نشر / حفظ"}</button>
     <button class="btn ghost" type="button" id="post-cancel">إلغاء</button></p>
     <p id="post-msg" role="status"></p></form>`;
+  bindImageInputs($("#post-form"));
   $("#post-cancel").onclick=()=>{editingId=null;adminTab="posts";renderAdmin();};
   $("#post-form").onsubmit=async e=>{
     e.preventDefault(); const f=e.target, msg=$("#post-msg");
     $("#post-save").disabled=true; msg.textContent="جارٍ الحفظ…";
     try{
       let imageUrl=f.image_url.value.trim();
-      const file=f.image.files[0];
-      if(file) imageUrl=await handleImage(file);
+      if(pendingImages.image) imageUrl=await handleImage(pendingImages.image.blob);
+      else if(f.image.files[0]) imageUrl=await handleImage(f.image.files[0]);
       const now=new Date().toISOString();
       const data={
         title:f.title.value.trim(), summary:f.summary.value.trim(), body:f.body.value.trim(),
@@ -786,7 +1197,7 @@ function renderAdminForm(){
         tags:f.tags.value.split(/[،,]/).map(s=>s.trim()).filter(Boolean),
         image_url:imageUrl, image_alt:f.image_alt.value.trim(),
         pinned:f.pinned.checked, urgent:f.urgent.checked,
-        reference:f.reference.value.trim()||p.reference||("RTS-"+new Date().getFullYear()+"-"+String(Math.floor(1000+Math.random()*9000))),
+        reference:p.reference||null,
         slug:p.slug||slugify(f.title.value), updated_at:now,
         published_at:p.published_at||(f.status.value==="published"?now:null)
       };
@@ -813,8 +1224,8 @@ function renderAdminSettings(){
       <img class="page-logo" src="${esc(logoSrc())}" alt="الشعار الحالي">
     </div>
     <div class="form-grid">
-      <label class="field">صورة الغلاف الجديدة<input name="cover" type="file" accept="image/*"></label>
-      <label class="field">الشعار الجديد<input name="logo" type="file" accept="image/*"></label>
+      ${imageFieldHtml("cover","صورة الغلاف الجديدة",siteSettings.cover_url||"")}
+      ${imageFieldHtml("logo","الشعار الجديد",siteSettings.logo_url||"")}
       <label class="field">الهاتف الموحد والدعم الفني<input name="contact_phone" dir="ltr" maxlength="25" value="${v("contact_phone")}" placeholder="0123456789"></label>
       <label class="field">واتساب الرسمي<input name="whatsapp" dir="ltr" maxlength="25" value="${v("whatsapp")}" placeholder="249123456789"></label>
       <label class="field">البريد الإلكتروني<input name="contact_email" type="email" dir="ltr" maxlength="120" value="${v("contact_email")}"></label>
@@ -828,12 +1239,15 @@ function renderAdminSettings(){
     </div>
     <p><button class="btn gold" type="submit" id="settings-save">حفظ الإعدادات</button></p>
     <p id="settings-msg" role="status"></p></form>`;
+  bindImageInputs($("#settings-form"));
   $("#settings-form").onsubmit=async e=>{
     e.preventDefault(); const f=e.target, msg=$("#settings-msg");
     $("#settings-save").disabled=true; msg.textContent="جارٍ الحفظ…";
     try{
-      if(f.cover.files[0]) siteSettings.cover_url=await handleImage(f.cover.files[0],"site");
-      if(f.logo.files[0]) siteSettings.logo_url=await handleImage(f.logo.files[0],"site");
+      if(pendingImages.cover) siteSettings.cover_url=await handleImage(pendingImages.cover.blob,"site");
+      else if(f.cover.files[0]) siteSettings.cover_url=await handleImage(f.cover.files[0],"site");
+      if(pendingImages.logo) siteSettings.logo_url=await handleImage(pendingImages.logo.blob,"site");
+      else if(f.logo.files[0]) siteSettings.logo_url=await handleImage(f.logo.files[0],"site");
       ["contact_phone","whatsapp","contact_email","working_hours","facebook_url",
        "stat_beneficiaries","stat_branches","director_word","org_structure","branches_text"]
        .forEach(k=>siteSettings[k]=f[k].value.trim());
@@ -850,31 +1264,178 @@ function renderAdminSettings(){
     }
   };
 }
-async function handleImage(file, folder="posts"){
-  const blob=await compressImage(file);
+/* ---------- معالجة الصور تلقائياً + محرر قص/تدوير ---------- */
+const pendingImages={}; /* name -> {blob,url,before,after} */
+function fmtBytes(n){ if(!n&&n!==0) return "—";
+  if(n<1024) return n+" بايت"; if(n<1024*1024) return (n/1024).toFixed(0)+" ك.ب";
+  return (n/1024/1024).toFixed(2)+" م.ب"; }
+function loadImageEl(src){ return new Promise((res,rej)=>{ const i=new Image();
+  i.onload=()=>res(i); i.onerror=rej; i.src=src; }); }
+async function processImageBlob(blob,{maxDim=1600,targetBytes=450*1024}={}){
+  const url=URL.createObjectURL(blob);
+  try{
+    const img=await loadImageEl(url);
+    const scale=Math.min(1,maxDim/Math.max(img.naturalWidth,img.naturalHeight));
+    const c=document.createElement("canvas");
+    c.width=Math.max(1,Math.round(img.naturalWidth*scale));
+    c.height=Math.max(1,Math.round(img.naturalHeight*scale));
+    const ctx=c.getContext("2d"); ctx.imageSmoothingQuality="high";
+    ctx.drawImage(img,0,0,c.width,c.height);
+    const toBlob=(type,q)=>new Promise(r=>c.toBlob(r,type,q));
+    let out=null;
+    for(const q of [0.86,0.78,0.7,0.62,0.55]){
+      out=await toBlob("image/webp",q);
+      if(!out||out.type!=="image/webp"){ out=await toBlob("image/jpeg",q); }
+      if(out&&out.size<=targetBytes) break;
+    }
+    return out||blob;
+  }finally{ URL.revokeObjectURL(url); }
+}
+async function handleImage(fileOrBlob, folder="posts"){
+  const blob=fileOrBlob instanceof Blob&&fileOrBlob.type.startsWith("image/")
+    ? await processImageBlob(fileOrBlob) : fileOrBlob;
   if(!SUPABASE_ON){
-    return await new Promise((res,rej)=>{ const r=new FileReader(); r.onload=()=>res(r.result); r.onerror=rej; r.readAsDataURL(blob); });
+    return await new Promise((res,rej)=>{ const r=new FileReader();
+      r.onload=()=>res(r.result); r.onerror=rej; r.readAsDataURL(blob); });
   }
-  const path=folder+"/"+Date.now()+"-"+Math.random().toString(36).slice(2,8)+".jpg";
+  const ext=blob.type==="image/webp"?"webp":"jpg";
+  const path=folder+"/"+Date.now()+"-"+Math.random().toString(36).slice(2,8)+"."+ext;
   const res=await fetch(CFG.SUPABASE_URL.replace(/\/$/,"")+"/storage/v1/object/press-media/"+path,{
-    method:"POST",headers:{apikey:CFG.SUPABASE_ANON_KEY,Authorization:"Bearer "+adminToken,"Content-Type":"image/jpeg","x-upsert":"false"},body:blob});
+    method:"POST",headers:{apikey:CFG.SUPABASE_ANON_KEY,Authorization:"Bearer "+adminToken,
+    "Content-Type":blob.type||"image/jpeg","x-upsert":"false"},body:blob});
   if(!res.ok) throw new Error("رفع الصورة فشل ("+res.status+")");
   return CFG.SUPABASE_URL.replace(/\/$/,"")+"/storage/v1/object/public/press-media/"+path;
 }
-function compressImage(file){
-  return new Promise((resolve,reject)=>{
-    const img=new Image(), url=URL.createObjectURL(file);
-    img.onload=()=>{
-      const max=1200, scale=Math.min(1,max/Math.max(img.width,img.height));
-      const c=document.createElement("canvas");
-      c.width=Math.round(img.width*scale); c.height=Math.round(img.height*scale);
-      c.getContext("2d").drawImage(img,0,0,c.width,c.height);
-      URL.revokeObjectURL(url);
-      c.toBlob(b=>b?resolve(b):reject(new Error("ضغط الصورة فشل")),"image/jpeg",0.82);
-    };
-    img.onerror=reject; img.src=url;
+function imageFieldHtml(name,label,currentUrl){
+  return `<label class="field">${label}<input name="${name}" type="file" accept="image/*" data-img-input="${name}"></label>
+  <div class="img-tools" data-img-tools="${name}">
+    ${currentUrl?`<img class="img-preview" src="${esc(currentUrl)}" alt="الصورة الحالية">`:""}
+    <div class="img-meta" data-img-meta></div>
+    <button type="button" class="btn ghost small" data-img-edit="${name}" ${currentUrl?"":"hidden"}>تعديل الصورة (قص/تدوير)</button>
+  </div>`;
+}
+function bindImageInputs(root=document){
+  root.querySelectorAll("[data-img-input]").forEach(input=>{
+    if(input._bound) return; input._bound=true;
+    input.addEventListener("change",async()=>{
+      const file=input.files[0]; if(!file) return;
+      const name=input.dataset.imgInput;
+      const tools=root.querySelector(`[data-img-tools="${name}"]`);
+      const meta=tools?tools.querySelector("[data-img-meta]"):null;
+      if(meta) meta.textContent="جارٍ معالجة الصورة تلقائياً…";
+      try{
+        const blob=await processImageBlob(file);
+        if(pendingImages[name]&&pendingImages[name].url) URL.revokeObjectURL(pendingImages[name].url);
+        pendingImages[name]={blob,url:URL.createObjectURL(blob),before:file.size,after:blob.size};
+        if(tools){
+          let img=tools.querySelector(".img-preview");
+          if(!img){ img=document.createElement("img"); img.className="img-preview"; img.alt="معاينة الصورة"; tools.prepend(img); }
+          img.src=pendingImages[name].url;
+          const editBtn=tools.querySelector("[data-img-edit]"); if(editBtn) editBtn.hidden=false;
+        }
+        if(meta) meta.textContent=`الحجم قبل: ${fmtBytes(file.size)} ← بعد المعالجة: ${fmtBytes(blob.size)} (جودة محفوظة)`;
+      }catch(e){ if(meta) meta.textContent="تعذرت معالجة الصورة؛ جرّب صورة أخرى."; }
+    });
+  });
+  root.querySelectorAll("[data-img-edit]").forEach(btn=>{
+    if(btn._bound) return; btn._bound=true;
+    btn.onclick=()=>openImageEditor(btn.dataset.imgEdit,root);
   });
 }
+function openImageEditor(name,root=document){
+  const tools=root.querySelector(`[data-img-tools="${name}"]`);
+  const current=pendingImages[name];
+  const src=current?current.url:(tools&&tools.querySelector(".img-preview")?tools.querySelector(".img-preview").src:"");
+  if(!src){ toast("اختر صورة أولاً"); return; }
+  document.querySelectorAll(".img-editor-overlay").forEach(x=>x.remove());
+  const overlay=document.createElement("div");
+  overlay.className="img-editor-overlay";
+  overlay.innerHTML=`<div class="img-editor" role="dialog" aria-modal="true" aria-label="تعديل الصورة">
+    <div class="img-editor-head"><h3>تعديل الصورة</h3>
+      <button type="button" class="settings-close" data-ed-close aria-label="إغلاق">✕</button></div>
+    <div class="img-stage" data-ed-stage><img data-ed-img alt="الصورة قيد التعديل"></div>
+    <p class="img-editor-hint">اسحب الصورة داخل الإطار لضبط موضعها، وكبّرها بالمنزلق.</p>
+    <div class="img-editor-controls">
+      <div class="chips" role="group" aria-label="نسبة القص">
+        <button type="button" class="chip active" data-ratio="0">حرة</button>
+        <button type="button" class="chip" data-ratio="1">مربعة 1:1</button>
+        <button type="button" class="chip" data-ratio="1.7778">16:9</button>
+        <button type="button" class="chip" data-ratio="1.3333">4:3</button>
+      </div>
+      <label class="field">التكبير<input type="range" data-ed-zoom min="50" max="300" value="100"></label>
+      <div class="img-editor-btns">
+        <button type="button" class="btn ghost small" data-ed-rot="-90">تدوير يسار</button>
+        <button type="button" class="btn ghost small" data-ed-rot="90">تدوير يمين</button>
+        <button type="button" class="btn ghost small" data-ed-reset>إعادة ضبط</button>
+      </div>
+      <div class="img-editor-btns">
+        <button type="button" class="btn green" data-ed-apply>اعتماد التعديل</button>
+        <button type="button" class="btn ghost" data-ed-close>إلغاء</button>
+      </div>
+      <p class="comment-msg" data-ed-msg role="status"></p>
+    </div></div>`;
+  document.body.appendChild(overlay);
+  const stage=overlay.querySelector("[data-ed-stage]");
+  const img=overlay.querySelector("[data-ed-img]");
+  const state={ratio:0,zoom:1,rot:0,x:0,y:0};
+  img.crossOrigin="anonymous"; img.src=src;
+  const applyTransform=()=>{
+    stage.style.aspectRatio=state.ratio?String(state.ratio):"4/3";
+    img.style.transform=`translate(calc(-50% + ${state.x}px),calc(-50% + ${state.y}px)) rotate(${state.rot}deg) scale(${state.zoom})`;
+  };
+  img.onload=applyTransform; applyTransform();
+  overlay.querySelectorAll("[data-ratio]").forEach(b=>b.onclick=()=>{
+    overlay.querySelectorAll("[data-ratio]").forEach(x=>x.classList.toggle("active",x===b));
+    state.ratio=Number(b.dataset.ratio); applyTransform();
+  });
+  overlay.querySelector("[data-ed-zoom]").oninput=e=>{ state.zoom=Number(e.target.value)/100; applyTransform(); };
+  overlay.querySelectorAll("[data-ed-rot]").forEach(b=>b.onclick=()=>{
+    state.rot=(state.rot+Number(b.dataset.edRot))%360; applyTransform(); });
+  overlay.querySelector("[data-ed-reset]").onclick=()=>{
+    state.zoom=1;state.rot=0;state.x=0;state.y=0;
+    overlay.querySelector("[data-ed-zoom]").value=100; applyTransform(); };
+  let drag=null;
+  stage.addEventListener("pointerdown",e=>{ drag={x:e.clientX-state.x,y:e.clientY-state.y};
+    stage.setPointerCapture(e.pointerId); });
+  stage.addEventListener("pointermove",e=>{ if(!drag) return;
+    state.x=e.clientX-drag.x; state.y=e.clientY-drag.y; applyTransform(); });
+  stage.addEventListener("pointerup",()=>drag=null);
+  overlay.querySelectorAll("[data-ed-close]").forEach(b=>b.onclick=()=>overlay.remove());
+  overlay.addEventListener("click",e=>{ if(e.target===overlay) overlay.remove(); });
+  overlay.querySelector("[data-ed-apply]").onclick=async()=>{
+    const msg=overlay.querySelector("[data-ed-msg]");
+    try{
+      const stageW=stage.clientWidth, stageH=stage.clientHeight;
+      const outW=1200, outH=state.ratio?Math.round(outW/state.ratio):Math.round(outW*stageH/stageW);
+      const c=document.createElement("canvas"); c.width=outW; c.height=outH;
+      const ctx=c.getContext("2d");
+      ctx.fillStyle="#fff"; ctx.fillRect(0,0,outW,outH);
+      const k=outW/stageW;
+      /* حجم الصورة المعروضة داخل المسرح (object-fit: contain تقريباً) */
+      const fit=Math.min(stageW/img.naturalWidth,stageH/img.naturalHeight);
+      const dispW=img.naturalWidth*fit, dispH=img.naturalHeight*fit;
+      ctx.translate(outW/2+state.x*k,outH/2+state.y*k);
+      ctx.rotate(state.rot*Math.PI/180);
+      ctx.scale(state.zoom*k,state.zoom*k);
+      ctx.drawImage(img,-dispW/2,-dispH/2,dispW,dispH);
+      const raw=await new Promise(r=>c.toBlob(r,"image/png"));
+      const blob=await processImageBlob(raw);
+      if(pendingImages[name]&&pendingImages[name].url) URL.revokeObjectURL(pendingImages[name].url);
+      pendingImages[name]={blob,url:URL.createObjectURL(blob),
+        before:current?current.before:blob.size,after:blob.size};
+      if(tools){
+        let prev=tools.querySelector(".img-preview");
+        if(!prev){ prev=document.createElement("img"); prev.className="img-preview"; tools.prepend(prev); }
+        prev.src=pendingImages[name].url;
+        const meta=tools.querySelector("[data-img-meta]");
+        if(meta) meta.textContent=`بعد التعديل والمعالجة: ${fmtBytes(blob.size)}`;
+        const editBtn=tools.querySelector("[data-img-edit]"); if(editBtn) editBtn.hidden=false;
+      }
+      overlay.remove(); toast("اتعدلت الصورة ✓");
+    }catch(e){ msg.textContent="تعذر تعديل الصورة (قد تكون من مصدر خارجي يمنع التحرير). ارفعها من جهازك لتعديلها."; }
+  };
+}
+
 async function renderAdminInquiries(){
   $("#admin-body").innerHTML=loadingHtml("جاري تحميل الشكاوى والمقترحات…");
   try{ await loadInquiries(); }catch(e){ $("#admin-body").innerHTML=`<div class="empty">تعذر تحميل الشكاوى والمقترحات.</div>`; return; }
@@ -897,6 +1458,45 @@ async function renderAdminInquiries(){
 }
 
 
+
+let adminComments=[];
+async function renderAdminComments(){
+  $("#admin-body").innerHTML=loadingHtml("جاري تحميل التعليقات…");
+  try{
+    if(!SUPABASE_ON) adminComments=previewComments();
+    else adminComments=await sbFetch("/rest/v1/post_comments?select=*&order=created_at.desc",{token:adminToken})||[];
+  }catch(e){ $("#admin-body").innerHTML=`<div class="empty">تعذر تحميل التعليقات. تأكد من تشغيل supabase-setup-complete.sql الأحدث مرة واحدة.</div>`; return; }
+  const titleOf=id=>{ const p=posts.find(x=>String(x.id)===String(id)); return p?p.title:"منشور محذوف"; };
+  $("#admin-body").innerHTML=adminComments.length?`<div class="admin-list">${adminComments.map(c=>`
+    <div class="admin-row"><div class="grow"><strong>${esc(c.name)}</strong>
+    <small>${fmtDateTime(c.created_at)} · على: ${esc(titleOf(c.post_id))} · ${c.status==="hidden"?"مخفي":"ظاهر"}</small>
+    <div class="inquiry-body">${esc(c.body)}</div></div>
+    <button class="btn ghost small" data-comment-toggle="${esc(c.id)}" type="button">${c.status==="hidden"?"إظهار":"إخفاء"}</button>
+    <button class="btn danger small" data-comment-del="${esc(c.id)}" type="button">حذف</button></div>`).join("")}</div>`
+    :`<div class="empty">لا تعليقات بعد.</div>`;
+  const savePreviewComments=()=>localStorage.setItem("spp_comments",JSON.stringify(adminComments));
+  document.querySelectorAll("[data-comment-toggle]").forEach(b=>b.onclick=async()=>{
+    const c=adminComments.find(x=>String(x.id)===b.dataset.commentToggle); if(!c) return;
+    const next=c.status==="hidden"?"visible":"hidden";
+    try{
+      if(SUPABASE_ON) await sbFetch("/rest/v1/post_comments?id=eq."+encodeURIComponent(c.id),
+        {method:"PATCH",token:adminToken,body:JSON.stringify({status:next}),headers:{Prefer:"return=minimal"}});
+      c.status=next; if(!SUPABASE_ON) savePreviewComments();
+      toast(next==="hidden"?"اتخفى التعليق":"ظهر التعليق"); renderAdminComments();
+    }catch(e){ toast("تعذر التحديث"); }
+  });
+  document.querySelectorAll("[data-comment-del]").forEach(b=>b.onclick=async()=>{
+    if(!confirm("حذف هذا التعليق نهائياً؟")) return;
+    try{
+      if(SUPABASE_ON) await sbFetch("/rest/v1/post_comments?id=eq."+encodeURIComponent(b.dataset.commentDel),
+        {method:"DELETE",token:adminToken,headers:{Prefer:"return=minimal"}});
+      adminComments=adminComments.filter(x=>String(x.id)!==b.dataset.commentDel);
+      if(!SUPABASE_ON) savePreviewComments();
+      toast("اتحذف التعليق"); renderAdminComments();
+    }catch(e){ toast("تعذر الحذف"); }
+  });
+}
+
 async function loadBeneficiaries(){
   if(!SUPABASE_ON){ beneficiaries=JSON.parse(localStorage.getItem("spp_beneficiaries")||"[]"); return; }
   beneficiaries=await sbFetch("/rest/v1/beneficiaries?select=*&order=created_at.desc",{token:adminToken});
@@ -905,7 +1505,7 @@ async function renderAdminBeneficiaries(){
   $("#admin-body").innerHTML=loadingHtml("جاري تحميل المستفيدين المسجلين…");
   try{ await loadBeneficiaries(); }
   catch(e){ $("#admin-body").innerHTML=`<div class="empty">تعذر تحميل المستفيدين. تأكد من تشغيل supabase-setup-complete.sql الأحدث مرة واحدة.</div>`; return; }
-  const statusAr={new:"جديد",reviewing:"قيد المراجعة",approved:"معتمد",rejected:"مرفوض",archived:"مؤرشف"};
+  const statusAr={pending:"بانتظار الموافقة",new:"بانتظار الموافقة",reviewing:"قيد المراجعة",approved:"مقبول",rejected:"مرفوض",archived:"مؤرشف"};
   $("#admin-body").innerHTML=`
     <div class="admin-tools">
       <input id="ben-q" type="search" placeholder="ابحث بالاسم أو الهاتف أو الرقم المرجعي أو الولاية…" aria-label="بحث المستفيدين">
@@ -923,6 +1523,8 @@ async function renderAdminBeneficiaries(){
       <div class="admin-row"><div class="grow"><strong>${esc(b.full_name)}</strong> · ${esc(b.category)}
       <small>${fmtDateTime(b.created_at)} · <bdi>${esc(b.phone)}</bdi>${b.email?" · <bdi>"+esc(b.email)+"</bdi>":""} · ${esc(b.state)}${b.locality?" / "+esc(b.locality):""} · <bdi>${esc(b.reference||"")}</bdi></small>
       ${b.notes?`<div class="inquiry-body">${esc(b.notes)}</div>`:""}</div>
+      <button class="btn green small" data-ben-accept="${esc(b.id)}" type="button">قبول</button>
+      <button class="btn danger small" data-ben-reject="${esc(b.id)}" type="button">رفض</button>
       <select data-ben="${esc(b.id)}" aria-label="حالة المستفيد">${Object.entries(statusAr).map(([k,v])=>`<option value="${k}" ${b.status===k?"selected":""}>${v}</option>`).join("")}</select>
       </div>`).join(""):`<div class="empty">لا مستفيدين مطابقين.</div>`;
     document.querySelectorAll("[data-ben]").forEach(sel=>sel.onchange=async()=>{
@@ -933,6 +1535,17 @@ async function renderAdminBeneficiaries(){
         b.status=sel.value; toast("اتحدثت الحالة ✓");
       }catch(e){ toast("تعذر التحديث"); }
     });
+    const setBenStatus=async(id,status)=>{
+      const b=beneficiaries.find(x=>String(x.id)===String(id)); if(!b) return;
+      try{
+        if(SUPABASE_ON) await sbFetch("/rest/v1/beneficiaries?id=eq."+encodeURIComponent(b.id),{method:"PATCH",token:adminToken,body:JSON.stringify({status}),headers:{Prefer:"return=minimal"}});
+        b.status=status;
+        if(!SUPABASE_ON) localStorage.setItem("spp_beneficiaries",JSON.stringify(beneficiaries));
+        toast(status==="approved"?"اتقبل المستفيد ✓":"اترفض الطلب"); draw();
+      }catch(e){ toast("تعذر التحديث"); }
+    };
+    document.querySelectorAll("[data-ben-accept]").forEach(btn=>btn.onclick=()=>setBenStatus(btn.dataset.benAccept,"approved"));
+    document.querySelectorAll("[data-ben-reject]").forEach(btn=>btn.onclick=()=>setBenStatus(btn.dataset.benReject,"rejected"));
     return list;
   };
   $("#ben-q").oninput=draw; $("#ben-status-filter").onchange=draw; draw();
@@ -966,6 +1579,9 @@ async function route(){
     else if(hash==="#/services"){ setNav("services"); renderServices(); }
     else if(hash==="#/projects"){ setNav("projects"); renderProjects(); }
     else if(hash==="#/media"){ setNav("media"); renderMedia(); }
+    else if(hash==="#/login"){ setNav("register"); renderLogin(); }
+    else if(hash==="#/account"){ setNav("register"); await renderAccount(); }
+    else if(hash==="#/saved"){ setNav("media"); renderSaved(); }
     else if(hash==="#/register"){ setNav("register"); renderRegister(); }
     else if(hash==="#/contact"||hash==="#/inquiry"){ setNav("contact"); renderContact(); }
     else if(hash==="#/admin"){ setNav("");
@@ -1042,6 +1658,7 @@ function initChrome(){
   syncSettings();
 }
 window.addEventListener("hashchange",route);
+bindEngagement();
 initChrome();
 const loaderStartedAt=performance.now();
 let loaderHidden=false;

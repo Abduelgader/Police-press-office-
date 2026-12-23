@@ -886,3 +886,110 @@ html[data-theme="dark"] .loader-name{color:#fff}
 @media (max-width:760px){
   .footer .footer-links{flex-direction:row}
 }
+
+/* ===== منشورات قريبة لفيسبوك: إعجاب/تعليقات/مشاركة/نقاط ثلاث ===== */
+button{font:inherit;cursor:pointer}
+.btn,.chip,.quick-card,.card-actions button,.count-btn,.dots-btn,.share-menu button,.read-more,.link-btn,.font-choices button,.settings-btn,.topnav a,.bottomnav a,.page-links a,.footer-links a{
+  transition:transform .22s var(--ease),background .22s var(--ease),color .22s var(--ease),border-color .22s var(--ease),box-shadow .22s var(--ease)}
+.btn:active,.chip:active,.quick-card:active,.settings-btn:active,.dots-btn:active,.share-menu button:active{transform:scale(.96)}
+:focus-visible{outline:3px solid var(--gold-2);outline-offset:2px}
+.fb-card{overflow:visible}
+.fb-card .card-head{position:relative}
+.urgent-text{color:var(--danger);font-weight:800}
+.post-text{margin:0;line-height:1.85;white-space:pre-wrap;word-break:break-word}
+.read-more{background:none;border:0;padding:0 2px;color:var(--blue-2);font-weight:800;text-decoration:none}
+.read-more:hover{text-decoration:underline}
+.read-more:active{transform:scale(.97)}
+.post-meta-line{margin:0;color:var(--muted);font-size:.9rem}
+.counts-row{display:flex;align-items:center;gap:18px;padding:10px 16px;color:var(--muted);font-size:.9rem}
+.count-item{display:inline-flex;align-items:center;gap:6px}
+.count-item .ic{width:17px;height:17px;color:var(--danger)}
+.count-btn{background:none;border:0;color:var(--muted);padding:2px 4px;border-radius:8px}
+.count-btn .ic{color:var(--blue-2)}
+.count-btn:hover{color:var(--blue-2);background:var(--surface-2)}
+.fb-actions{border-top:1px solid var(--border);padding:6px 8px;gap:4px}
+.fb-actions>button,.fb-actions .share-wrap>button{
+  flex:1;display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  background:none;border:0;border-radius:10px;padding:10px 6px;font-weight:700;color:var(--muted)}
+.fb-actions>button:hover,.fb-actions .share-wrap>button:hover{background:var(--surface-2);color:var(--blue-2);transform:translateY(-1px)}
+.fb-actions>button:active,.fb-actions .share-wrap>button:active{transform:scale(.96)}
+.fb-actions .ic{width:20px;height:20px}
+.fb-actions [data-like-btn].liked{color:var(--danger)}
+.fb-actions [data-like-btn].liked .ic{fill:currentColor}
+@keyframes like-pop{0%{transform:scale(1)}40%{transform:scale(1.25)}100%{transform:scale(1)}}
+.fb-actions [data-like-btn].pop .ic{animation:like-pop .45s var(--ease)}
+.share-wrap{position:relative;flex:1;display:flex}
+.share-wrap>button{width:100%}
+.share-menu{position:absolute;bottom:calc(100% + 8px);inset-inline-end:0;z-index:60;min-width:230px;
+  background:var(--surface);border:1px solid var(--border);border-radius:14px;box-shadow:var(--shadow-hover);
+  padding:6px;display:flex;flex-direction:column;animation:rise .25s var(--ease) both}
+.share-menu[hidden]{display:none}
+.share-menu button{display:flex;align-items:center;gap:10px;background:none;border:0;border-radius:10px;
+  padding:10px 12px;text-align:start;color:var(--text);font-weight:600}
+.share-menu button:hover{background:var(--surface-2);color:var(--blue-2);transform:translateX(-2px)}
+.share-menu .ic{width:20px;height:20px;flex:0 0 auto}
+.dots-wrap{position:relative;flex:0 0 auto}
+.dots-btn{width:40px;height:40px;border-radius:50%;border:0;background:none;color:var(--muted);
+  font-size:1.35rem;line-height:1;font-weight:900}
+.dots-btn:hover{background:var(--surface-2);color:var(--blue-2)}
+.dots-menu{bottom:auto;top:calc(100% + 6px)}
+.comments{border-top:1px solid var(--border);padding:14px 16px;display:flex;flex-direction:column;gap:14px;
+  animation:rise .3s var(--ease) both}
+.comments[hidden]{display:none}
+.comments-list{display:flex;flex-direction:column;gap:12px}
+.comments-empty,.comments-loading{margin:0;color:var(--muted);font-size:.92rem}
+.comment{display:flex;gap:10px;align-items:flex-start}
+.comment-avatar{flex:0 0 auto;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;
+  background:linear-gradient(135deg,var(--blue),var(--green));color:#fff;font-weight:800}
+.comment-bubble{background:var(--surface-2);border-radius:14px;padding:8px 12px;min-width:0}
+.comment-bubble strong{font-size:.92rem;color:var(--navy)}
+html[data-theme="dark"] .comment-bubble strong{color:var(--text)}
+.comment-bubble p{margin:2px 0;white-space:pre-wrap;word-break:break-word}
+.comment-bubble small{color:var(--muted);font-size:.78rem}
+.comment-form{display:flex;flex-direction:column;gap:10px}
+.comment-foot{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.comment-foot small{flex:1;color:var(--muted);font-size:.82rem;min-width:200px}
+.comment-msg{margin:0;color:var(--danger);font-size:.9rem}
+.post-feed .card-media img{max-height:520px}
+
+/* ===== أدوات الصورة ومحرر القص ===== */
+.img-tools{display:flex;flex-direction:column;gap:8px;align-items:flex-start;margin-top:6px}
+.img-preview{max-width:260px;max-height:180px;width:auto;border-radius:12px;border:1px solid var(--border);object-fit:cover}
+.img-meta{color:var(--muted);font-size:.88rem}
+.img-editor-overlay{position:fixed;inset:0;z-index:200;background:rgba(4,12,28,.66);
+  display:grid;place-items:center;padding:14px;animation:rise .25s var(--ease) both}
+.img-editor{background:var(--surface);color:var(--text);border-radius:18px;max-width:640px;width:100%;
+  max-height:92vh;overflow:auto;padding:16px;box-shadow:var(--shadow-hover)}
+.img-editor-head{display:flex;align-items:center;justify-content:space-between}
+.img-editor-head h3{margin:0}
+.img-stage{position:relative;overflow:hidden;border-radius:14px;background:#101820;aspect-ratio:4/3;
+  touch-action:none;cursor:grab;margin-top:12px}
+.img-stage:active{cursor:grabbing}
+.img-stage img{position:absolute;top:50%;left:50%;max-width:100%;max-height:100%;user-select:none;pointer-events:none}
+.img-editor-hint{color:var(--muted);font-size:.88rem;margin:8px 0 0}
+.img-editor-controls{display:flex;flex-direction:column;gap:12px;margin-top:12px}
+.img-editor-btns{display:flex;gap:8px;flex-wrap:wrap}
+.img-editor-btns .btn{flex:1}
+@media (max-width:760px){
+  .fb-actions>button,.fb-actions .share-wrap>button{padding:11px 2px;font-size:.92rem;gap:5px}
+  .share-menu{min-width:210px}
+  .img-preview{max-width:100%}
+}
+@media (prefers-reduced-motion:reduce){
+  .fb-actions [data-like-btn].pop .ic,.share-menu,.comments,.img-editor-overlay{animation:none!important}
+  .btn,.chip,.quick-card,.card-actions button,.count-btn,.dots-btn,.share-menu button,.read-more{
+    transition:none!important}
+  .btn:hover,.chip:hover,.quick-card:hover,.fb-actions>button:hover{transform:none!important}
+}
+
+/* إصلاح أيقونة العين داخل حقل كلمة السر: الحقل LTR فالعين في طرفه الأيمن */
+.pass-wrap{position:relative;display:block;direction:ltr}
+.pass-wrap input{width:100%;padding-right:50px!important;box-sizing:border-box}
+.pass-toggle{position:absolute;right:6px;left:auto;top:50%;transform:translateY(-50%);
+  width:38px;height:38px;display:inline-flex;align-items:center;justify-content:center;
+  border:0;background:transparent;border-radius:50%;color:var(--muted);z-index:2}
+.pass-toggle:hover{background:var(--surface-2);color:var(--blue-2)}
+.pass-toggle:active{transform:translateY(-50%) scale(.92)}
+.share-menu{min-width:250px}
+.share-menu button{white-space:nowrap}
+.login-tabs{overflow:visible;padding-bottom:2px;margin-bottom:12px}
