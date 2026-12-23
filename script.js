@@ -68,7 +68,6 @@ function publishedPosts(){ const now=new Date(); return posts.filter(p=>p.status
 /* ---------- العرض العام ---------- */
 function badges(p){
   return `<div class="badges">
-    ${p.pinned?'<span class="badge pin">مثبّت</span>':""}
     ${p.urgent?'<span class="badge urgent">عاجل</span>':""}
     <span class="badge type">${esc(p.type)}</span>
     ${p.state?`<span class="badge">${esc(p.state)}</span>`:""}
@@ -78,14 +77,54 @@ function badges(p){
 }
 function cardHtml(p, pinned=false){
   const media = p.image_url
-    ? `<div class="card-media"><img src="${esc(p.image_url)}" alt="${esc(p.image_alt||"")}" loading="lazy"></div>`
-    : `<div class="card-media" aria-hidden="true"><img class="media-logo" src="logo.svg" alt=""></div>`;
-  return `<article class="card ${pinned?"pinned-card":""}">${media}
+    ? `<a class="card-media" href="#/p/${encodeURIComponent(p.slug)}"><img src="${esc(p.image_url)}" alt="${esc(p.image_alt||"")}" loading="lazy"></a>`
+    : "";
+  const shareText = encodeURIComponent(p.title+"\n"+postUrl(p));
+  return `<article class="card ${pinned?"pinned-card":""}">
+    <div class="card-head">
+      <img class="card-avatar" src="logo.jpg" alt="">
+      <div class="card-head-text">
+        <strong>المكتب الصحفي للشرطة</strong>
+        <small>${fmtDate(p.published_at)}${p.reference?` · <bdi>${esc(p.reference)}</bdi>`:""}</small>
+      </div>
+      ${pinned?'<span class="badge pin">مثبّت</span>':""}
+    </div>
     <div class="card-body">${badges(p)}
       <h3><a href="#/p/${encodeURIComponent(p.slug)}">${esc(p.title)}</a></h3>
       <p class="summary">${esc(p.summary||"")}</p>
-      <div class="card-meta"><span>${fmtDate(p.published_at)}</span><span><bdi>${esc(p.reference||"")}</bdi></span></div>
-    </div></article>`;
+    </div>
+    ${media}
+    <div class="card-actions">
+      <a href="#/p/${encodeURIComponent(p.slug)}">اقرأ البيان</a>
+      <a target="_blank" rel="noopener" href="https://wa.me/?text=${shareText}">مشاركة واتساب</a>
+      <button type="button" data-copy-link="${esc(p.slug)}">نسخ الرابط</button>
+    </div>
+  </article>`;
+}
+function pageInfoHtml(pubCount){
+  return `<aside class="page-info" aria-label="معلومات الصفحة">
+    <div class="page-cover"></div>
+    <img class="page-logo" src="logo.jpg" alt="شعار المكتب الصحفي">
+    <h2>المكتب الصحفي للشرطة</h2>
+    <p class="page-about">منصة الأخبار والإعلانات والخدمات الرسمية: ضبطيات الولايات، البيانات، دعوات استلام المفقودات، وإجراءات الخدمات — في أرشيف واحد قابل للبحث والفلترة.</p>
+    <div class="page-facts">
+      <span><b>${pubCount}</b> منشوراً في الأرشيف</span>
+      <span>التعليقات في صفحتنا على فيسبوك</span>
+    </div>
+    <a class="page-emergency" href="tel:999"><span>للطوارئ اتصل</span><bdi>999</bdi></a>
+    <nav class="page-links" aria-label="روابط سريعة">
+      <a href="#/services">الخدمات وأرقام الطوارئ</a>
+      <a href="#/inquiry">إرسال استعلام</a>
+      <a href="#/about">التحقق وسياسة النشر</a>
+      <a href="https://www.facebook.com/s.policepressoffice" target="_blank" rel="noopener">صفحتنا في فيسبوك ↗</a>
+    </nav>
+  </aside>`;
+}
+function bindCopyButtons(){
+  document.querySelectorAll("[data-copy-link]").forEach(b=>b.onclick=()=>{
+    const p=publishedPosts().find(x=>x.slug===b.dataset.copyLink);
+    if(p) copyText(postUrl(p),"اتنسخ الرابط ✓");
+  });
 }
 function filteredPosts(){
   const q = normalizeAr(filters.q);
@@ -106,13 +145,16 @@ function renderHome(){
   const list = filteredPosts().filter(p=>!pinned || filters.type!=="الكل" || filters.q || filters.state || filters.unit ? true : p.id!==pinned.id);
   const shown = list.slice(0, filters.shown);
   $("#main").innerHTML = `
+  <div class="home-layout">
+  ${pageInfoHtml(pub.length)}
+  <div class="home-feed">
   <section class="hero">
     <div class="gold-rule"></div>
     <h1>أخبار وإعلانات الشرطة… مصنّفة وقابلة للبحث</h1>
     <p>خلاصة رسمية من المكتب الصحفي: ضبطيات الولايات، البيانات، دعوات الاستلام، والخدمات — بلا حساب وبلا تعليقات، والتعليق يبقى في فيسبوك.</p>
     <div class="hero-stats"><span>${pub.length} منشوراً منشوراً</span><span>فلترة بالولاية والإدارة</span><span>بحث في الأرشيف</span><span>خفيف على الشبكات الضعيفة</span></div>
   </section>
-  ${pinned && filters.type==="الكل" && !filters.q && !filters.state && !filters.unit?`<h2 class="section-title">منشور مثبّت</h2><div class="feed" style="grid-template-columns:1fr">${cardHtml(pinned,true)}</div>`:""}
+  ${pinned && filters.type==="الكل" && !filters.q && !filters.state && !filters.unit?`<h2 class="section-title">منشور مثبّت</h2><div class="feed">${cardHtml(pinned,true)}</div>`:""}
   <h2 class="section-title">آخر الأخبار والإعلانات</h2>
   <section class="filters" aria-label="فلاتر وبحث">
     <div class="chips" role="tablist" aria-label="نوع الخبر">
@@ -126,7 +168,10 @@ function renderHome(){
   </section>
   ${shown.length?`<div class="feed">${shown.map(p=>cardHtml(p)).join("")}</div>`
     :`<div class="empty">لا توجد منشورات مطابقة. جرّب تخفيف الفلاتر أو كلمة بحث أخرى.</div>`}
-  ${list.length>filters.shown?`<div class="center"><button class="btn ghost" id="btn-more" type="button">عرض المزيد (${list.length-filters.shown} متبقٍ)</button></div>`:""}`;
+  ${list.length>filters.shown?`<div class="center"><button class="btn ghost" id="btn-more" type="button">عرض المزيد (${list.length-filters.shown} متبقٍ)</button></div>`:""}
+  </div>
+  </div>`;
+  bindCopyButtons();
   document.querySelectorAll("[data-type]").forEach(b=>b.onclick=()=>{filters.type=b.dataset.type;filters.shown=CFG.POSTS_PER_PAGE||6;renderHome();});
   $("#f-state").onchange=e=>{filters.state=e.target.value;filters.shown=CFG.POSTS_PER_PAGE||6;renderHome();};
   $("#f-unit").onchange=e=>{filters.unit=e.target.value;filters.shown=CFG.POSTS_PER_PAGE||6;renderHome();};
@@ -178,6 +223,7 @@ function renderPost(slug){
     </div>
   </article>
   ${related.length?`<h2 class="section-title">منشورات ذات صلة</h2><div class="feed">${related.map(x=>cardHtml(x)).join("")}</div>`:""}`;
+  bindCopyButtons();
   $("#btn-copy-link").onclick=()=>copyText(postUrl(p),"اتنسخ الرابط ✓");
   $("#btn-copy-text").onclick=()=>copyText(`${p.title}\n${p.reference||""} · ${fmtDate(p.published_at)}\n\n${p.body||""}\n\nالمكتب الصحفي للشرطة\n${postUrl(p)}`,"اتنسخ نص البيان ✓");
   renderUrgent();
@@ -509,7 +555,7 @@ async function route(){
   }
 }
 function initChrome(){
-  $("#brand-logo").src=CFG.LOGO_PATH||"logo.svg";
+  $("#brand-logo").src=CFG.LOGO_PATH||"logo.jpg";
   $("#brand-name").textContent=CFG.ORG_NAME||"المكتب الصحفي للشرطة";
   $("#brand-sub").textContent=(CFG.ORG_PARENT||"");
   $("#emergency-num").textContent=CFG.EMERGENCY_NUMBER||"999";

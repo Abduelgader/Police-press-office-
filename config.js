@@ -18,7 +18,7 @@ window.PLATFORM_CONFIG = {
   // الهوية والروابط الرسمية (قابلة للتعديل عند الاعتماد)
   ORG_NAME: "المكتب الصحفي للشرطة",
   ORG_PARENT: "الإدارة العامة للإعلام والعلاقات العامة",
-  LOGO_PATH: "logo.svg", // استبدل logo.svg بملف الشعار الرسمي عند توفره
+  LOGO_PATH: "logo.jpg", // شعار المكتب الصحفي الأصلي كما هو، بلا أي تعديل
   FACEBOOK_URL: "https://www.facebook.com/s.policepressoffice",
   OFFICIAL_SITE: "https://www.moi.gov.sd",
   SOCIAL_HANDLE: "@sudanpolice",
