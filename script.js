@@ -137,6 +137,19 @@ const ICON_DOC='<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentC
 const ICON_USERS='<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.2 3.4-5 6.5-5s5.7 1.8 6.5 5M16 5.2a3.5 3.5 0 0 1 0 5.9M18.5 15.4c1.6.7 2.6 2.2 3 4.6"/></svg>';
 const ICON_MAIL='<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg>';
 const ICON_GEAR='<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/></svg>';
+
+/* أيقونات Lucide (lucide.dev) — ترخيص ISC، مسارات مضمّنة محلياً بلا روابط خارجية */
+const LUC=(inner)=>`<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
+const ICON_BUILDING=LUC('<path d="M12 10h.01"/><path d="M12 14h.01"/><path d="M12 6h.01"/><path d="M16 10h.01"/><path d="M16 14h.01"/><path d="M16 6h.01"/><path d="M8 10h.01"/><path d="M8 14h.01"/><path d="M8 6h.01"/><path d="M9 22v-3a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3"/><rect x="4" y="2" width="16" height="20" rx="2"/>');
+const ICON_IDCARD=LUC('<path d="M13 19a4 4 0 0 0-8 0"/><path d="M16 10h2"/><path d="M16 14h2"/><circle cx="9" cy="12" r="3"/><rect x="2" y="5" width="20" height="14" rx="2"/>');
+const ICON_NEWSPAPER=LUC('<path d="M15 18h-5"/><path d="M18 14h-8"/><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-4 0v-9a2 2 0 0 1 2-2h2"/><rect width="8" height="4" x="10" y="6" rx="1"/>');
+const ICON_BOOKMARK=LUC('<path d="M17 3a2 2 0 0 1 2 2v15a1 1 0 0 1-1.496.868l-4.512-2.578a2 2 0 0 0-1.984 0l-4.512 2.578A1 1 0 0 1 5 20V5a2 2 0 0 1 2-2z"/>');
+const ICON_LANDMARK=LUC('<path d="M10 18v-7"/><path d="M11.119 2.205a2 2 0 0 1 1.762 0l7.84 3.846A.5.5 0 0 1 20.5 7h-17a.5.5 0 0 1-.22-.949z"/><path d="M14 18v-7"/><path d="M18 18v-7"/><path d="M3 22h18"/><path d="M6 18v-7"/>');
+const ICON_BRIEFCASE=LUC('<path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/><rect width="20" height="14" x="2" y="6" rx="2"/>');
+const ICON_CLIPBOARD=LUC('<rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/>');
+const ICON_MEGAPHONE=LUC('<path d="M11 6a13 13 0 0 0 8.4-2.8A1 1 0 0 1 21 4v12a1 1 0 0 1-1.6.8A13 13 0 0 0 11 14H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z"/><path d="M6 14a12 12 0 0 0 2.4 7.2 2 2 0 0 0 3.2-2.4A8 8 0 0 1 10 14"/><path d="M8 6v8"/>');
+const ICON_USERROUND=LUC('<circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/>');
+const ICON_USERCHECK=LUC('<path d="m16 11 2 2 4-4"/><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>');
 const ICON_PLUS='<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
 function videoEmbedHtml(url){
   const u=String(url||"").trim(); if(!u) return "";
@@ -182,7 +195,7 @@ function updateCardCounts(card){
   const pid=card.dataset.postCard;
   const lc=card.querySelector("[data-like-count]"), cc=card.querySelector("[data-comment-count]");
   const likeBtn=card.querySelector("[data-like-btn]");
-  if(lc) lc.textContent=likeCounts[pid]||0;
+  if(lc && lc.textContent!==String(likeCounts[pid]||0)){ lc.textContent=likeCounts[pid]||0; lc.classList.remove("bump"); void lc.offsetWidth; lc.classList.add("bump"); }
   if(cc) cc.textContent=commentCounts[pid]||0;
   if(likeBtn){ const on=myLikes.has(String(pid));
     likeBtn.classList.toggle("liked",on); likeBtn.setAttribute("aria-pressed",String(on)); }
@@ -197,11 +210,18 @@ function shareMenuHtml(p){
     ${navigator.share?`<button type="button" role="menuitem" data-share="native">${ICON_SHARE}<span>المشاركة عبر النظام…</span></button>`:""}
   </div>`;
 }
+function beneficiaryName(){
+  const n=(typeof currentBeneficiary!=="undefined"&&currentBeneficiary&&currentBeneficiary.full_name)
+    ||sessionStorage.getItem("spp_user_name")||"";
+  return n.trim();
+}
 function commentsHtml(p){
+  const bn=beneficiaryName();
   return `<section class="comments" hidden aria-label="تعليقات المنشور">
     <div class="comments-list"><p class="comments-loading">جاري تحميل التعليقات…</p></div>
     <form class="comment-form" novalidate>
-      <label class="field">اسمك<input name="cname" maxlength="40" autocomplete="name" placeholder="الاسم الكريم"></label>
+      ${bn?`<p class="comment-as"><span class="comment-avatar" aria-hidden="true">${esc(bn.charAt(0))}</span><span>تعلّق باسم حسابك:</span> <strong>${esc(bn)}</strong></p>`
+        :`<label class="field">اسمك<input name="cname" maxlength="40" autocomplete="name" placeholder="الاسم الكريم"></label>`}
       <label class="field">تعليقك<textarea name="cbody" maxlength="500" rows="2" placeholder="اكتب تعليقك باحترام…"></textarea></label>
       <label class="hp" aria-hidden="true">اترك هذا الحقل فارغاً<input name="website" tabindex="-1" autocomplete="off"></label>
       <div class="comment-foot">
@@ -226,7 +246,7 @@ function dotsMenuHtml(p){
     <div class="share-menu dots-menu" role="menu" hidden>
       <button type="button" role="menuitem" data-dot="share">${ICON_SHARE}<span>مشاركة المنشور</span></button>
       <button type="button" role="menuitem" data-dot="copy">${ICON_LINK}<span>نسخ الرابط</span></button>
-      <button type="button" role="menuitem" data-dot="save">${ICON_COMMENT}<span>${isSaved(p)?"إلغاء حفظ المنشور":"حفظ المنشور"}</span></button>
+      <button type="button" role="menuitem" data-dot="save">${ICON_BOOKMARK}<span>${isSaved(p)?"إلغاء حفظ المنشور":"حفظ المنشور"}</span></button>
       <button type="button" role="menuitem" data-dot="report">${ICON_EYE}<span>إبلاغ الإدارة</span></button>
     </div></span>`;
 }
@@ -279,7 +299,13 @@ async function toggleLike(card){
   /* تحديث فوري متفائل ثم حفظ */
   if(on){ myLikes.delete(pid); likeCounts[pid]=Math.max(0,(likeCounts[pid]||1)-1); }
   else{ myLikes.add(pid); likeCounts[pid]=(likeCounts[pid]||0)+1;
-    const b=card.querySelector("[data-like-btn]"); b.classList.remove("pop"); void b.offsetWidth; b.classList.add("pop"); }
+    const b=card.querySelector("[data-like-btn]"); b.classList.remove("pop"); void b.offsetWidth; b.classList.add("pop");
+    if(b && !window.matchMedia("(prefers-reduced-motion: reduce)").matches){
+      for(let i=0;i<6;i++){ const h=document.createElement("span"); h.className="like-heart"; h.innerHTML=ICON_HEART;
+        h.style.setProperty("--dx",((i-2.5)*16)+"px"); h.style.setProperty("--rot",((i-2.5)*22)+"deg");
+        h.style.animationDelay=(i*45)+"ms"; b.appendChild(h); setTimeout(()=>h.remove(),1100); }
+      const ring=document.createElement("span"); ring.className="like-ring"; b.appendChild(ring); setTimeout(()=>ring.remove(),750);
+    } }
   saveMyLikes(); updateCardCounts(card);
   try{
     if(!SUPABASE_ON){
@@ -315,7 +341,8 @@ async function loadComments(card){
 async function submitComment(card,form){
   const p=findPostByCard(card); if(!p) return;
   const msg=form.querySelector(".comment-msg");
-  const name=form.elements.namedItem("cname").value.trim();
+  const nameEl=form.elements.namedItem("cname");
+  const name=beneficiaryName()||(nameEl?nameEl.value.trim():"");
   const body=form.elements.namedItem("cbody").value.trim();
   if(form.elements.namedItem("website").value) return; /* فخ سبام */
   if(name.length<2){ msg.textContent="اكتب اسمك أولاً."; return; }
@@ -431,27 +458,15 @@ function bindEngagement(){
 
 function sideStatsHtml(pubCount){
   const items=[
-    ["3","فئات مستفيدة"],
-    [setting("stat_branches")||String(branchList().length),"فرعاً ومكتب خدمة"],
-    [setting("stat_beneficiaries")||"مفتوح","تسجيل المستفيدين"],
-    [pubCount>0?String(pubCount):"موثّقة","إعلانات وأخبار"]
+    ["3","فئات مستفيدة",ICON_USERS,"tone-blue"],
+    [setting("stat_branches")||String(branchList().length),"فرعاً ومكتب خدمة",ICON_BUILDING,"tone-gold"],
+    [setting("stat_beneficiaries")||"مفتوح","تسجيل المستفيدين",ICON_IDCARD,"tone-green"],
+    [pubCount>0?String(pubCount):"موثّقة","إعلانات وأخبار",ICON_NEWSPAPER,"tone-navy"]
   ];
   return `<div class="side-stats" aria-label="إحصائيات موجزة">${items.map(i=>
-    `<div class="side-stat"><b>${esc(i[0])}</b><span>${esc(i[1])}</span></div>`).join("")}</div>`;
+    `<div class="side-stat ${i[3]}"><span class="stat-ic" aria-hidden="true">${i[2]}</span><span class="stat-txt"><b>${esc(i[0])}</b><span>${esc(i[1])}</span></span></div>`).join("")}</div>`;
 }
 
-function sideQuickHtml(){
-  const items=[
-    ["#/services","خدمات المتقاعدين","منافع ودعم ومجمعات استهلاكية"],
-    ["#/services","أسر الشهداء والمفقودين","رعاية ودعم دوري وفي المناسبات"],
-    ["#/services","الجرحى والمصابون","متابعة علاج ودعم للأسر"],
-    ["#/register","تسجيل المستفيدين","سجّل بياناتك داخل الموقع"]
-  ];
-  return `<nav class="side-quick" aria-label="الوصول السريع للخدمات الأكثر طلباً">
-    <h3>الوصول السريع للخدمات الأكثر طلباً</h3>
-    ${items.map(i=>`<a class="side-quick-item" href="${i[0]}"><strong>${i[1]}</strong><span>${i[2]}</span><b aria-hidden="true">‹</b></a>`).join("")}
-  </nav>`;
-}
 function pageInfoHtml(pubCount){
   const fb=setting("facebook_url")||CFG.FACEBOOK_URL;
   return `<aside class="page-info" aria-label="معلومات الإدارة">
@@ -461,18 +476,18 @@ function pageInfoHtml(pubCount){
     <p class="page-about">رعاية ووفاء لمن خدموا الوطن: خدمات المتقاعدين وأسر الشهداء والمفقودين والجرحى والمصابين، وإعلانات المنافع والمشروعات في مكان واحد.</p>
     ${sideStatsHtml(pubCount)}
     <a class="btn green page-reg" href="#/register">تسجيل المستفيدين</a>
-    ${sideQuickHtml()}
+    <button class="side-settings-btn" type="button" data-open-settings aria-haspopup="dialog" aria-expanded="false"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.51 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9c.24.6.86 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z"/></svg>إعدادات العرض</button>
     <details class="side-faq">
       <summary>الأسئلة الشائعة</summary>
       <div class="side-faq-body">${faqItemsHtml()}</div>
     </details>
     <nav class="page-links" aria-label="روابط سريعة">
-      <a href="#/services">دليل الخدمات الإلكترونية</a>
-      <a href="#/about">عن الإدارة</a>
-      <a href="#/projects">المشروعات والشراكات</a>
-      <a href="#/contact">تواصل معنا والدعم الفني</a>
-      <a href="#/saved">المنشورات المحفوظة</a>
-      <a href="#/login">دخول مستفيد / إدارة</a>
+      <a href="#/services"><span class="link-ic tone-blue">${ICON_CLIPBOARD}</span><span>دليل الخدمات الإلكترونية</span></a>
+      <a href="#/about"><span class="link-ic tone-gold">${ICON_LANDMARK}</span><span>عن الإدارة</span></a>
+      <a href="#/projects"><span class="link-ic tone-green">${ICON_BRIEFCASE}</span><span>المشروعات والشراكات</span></a>
+      <a href="#/contact"><span class="link-ic tone-navy">${ICON_MAIL}</span><span>تواصل معنا والدعم الفني</span></a>
+      <a href="#/saved"><span class="link-ic tone-gold">${ICON_BOOKMARK}</span><span>المنشورات المحفوظة</span></a>
+      <a href="#/login"><span class="link-ic tone-blue">${ICON_USERROUND}</span><span>دخول مستفيد / إدارة</span></a>
       ${fb?`<a class="fb-link" href="${esc(fb)}" target="_blank" rel="noopener" aria-label="صفحتنا في فيسبوك">${ICON_FB}<span>فيسبوك</span></a>`:""}
     </nav>
   </aside>`;
@@ -926,6 +941,8 @@ function renderRegister(){
         all.unshift({id:"ben-"+Date.now(),user_id:null,...data,created_at:new Date().toISOString()});
         localStorage.setItem("spp_beneficiaries",JSON.stringify(all));
       }
+      sessionStorage.setItem("spp_user_name",data.full_name);
+      sessionStorage.setItem("spp_user_email",data.email);
       localStorage.setItem("spp_last_register",String(Date.now()));
       form.reset();
       msg.innerHTML=`<span class="success-box">تم إنشاء حسابك، وهو الآن <strong>بانتظار موافقة الإدارة</strong>. رقمك المرجعي: <bdi><strong>${data.reference}</strong></bdi><br>بعد القبول سجّل دخولك من «دخول مستفيد» ببريدك وكلمة سرك. لا تدفع أي رسوم مقابل القبول.</span>`;
@@ -950,7 +967,9 @@ async function fetchMyBeneficiary(){
   if(!SUPABASE_ON){
     const email=sessionStorage.getItem("spp_user_email")||"";
     const all=JSON.parse(localStorage.getItem("spp_beneficiaries")||"[]");
-    return all.find(b=>b.email===email)||null;
+    const b=all.find(x=>x.email===email)||null;
+    if(b&&b.full_name) sessionStorage.setItem("spp_user_name",b.full_name);
+    return b;
   }
   if(!userToken) return null;
   const claims=jwtClaims(userToken);
@@ -959,7 +978,9 @@ async function fetchMyBeneficiary(){
     +encodeURIComponent(claims.sub),{token:userToken})||[];
   if(!rows.length&&claims.email) rows=await sbFetch("/rest/v1/beneficiaries?select=*&email=eq."
     +encodeURIComponent(claims.email),{token:userToken})||[];
-  return rows[0]||null;
+  const b=rows[0]||null;
+  if(b&&b.full_name) sessionStorage.setItem("spp_user_name",b.full_name);
+  return b;
 }
 function renderLogin(){
   document.title="تسجيل الدخول | "+ORG();
@@ -1072,7 +1093,7 @@ async function renderAccount(){
   ${fraudNoticeHtml()}`;
   $("#ben-logout").onclick=()=>{
     userToken=""; currentBeneficiary=null;
-    sessionStorage.removeItem("spp_user_token"); sessionStorage.removeItem("spp_user_email");
+    sessionStorage.removeItem("spp_user_token"); sessionStorage.removeItem("spp_user_email"); sessionStorage.removeItem("spp_user_name");
     toast("اتسجل خروجك"); location.hash="#/login";
   };
   renderUrgent();
@@ -1877,6 +1898,7 @@ function closeSheet(sel,btnSel){
   o.classList.remove("open"); const b=$(btnSel); if(b) b.setAttribute("aria-expanded","false");
   setTimeout(()=>{o.hidden=true;},240);
 }
+let openSettingsPanel=null;
 function initTopChrome(){
   const search=$("#btn-search");
   if(search) search.onclick=()=>{
@@ -1898,7 +1920,7 @@ function initTopChrome(){
     a.addEventListener("click",()=>closeSheet("#menu-overlay","#btn-menu")));
   const ms=$("#menu-settings");
   if(ms) ms.onclick=()=>{ closeSheet("#menu-overlay","#btn-menu");
-    setTimeout(()=>{ const b=$("#btn-settings"); if(b) b.click(); },260); };
+    setTimeout(()=>{ if(openSettingsPanel) openSettingsPanel(ms); },260); };
   ["#notif-overlay","#menu-overlay"].forEach(sel=>{
     const o=$(sel); if(!o) return;
     o.addEventListener("click",e=>{ if(e.target===o)
@@ -1930,6 +1952,9 @@ async function route(){
   const hash=location.hash||"#/";
   window.scrollTo({top:0});
   try{
+    if(!currentBeneficiary&&(userToken||sessionStorage.getItem("spp_user_email"))){
+      try{ currentBeneficiary=await fetchMyBeneficiary(); }catch(e){}
+    }
     if(SUPABASE_ON&&!postsLoaded){
       $("#main").innerHTML=loadingHtml(hash.startsWith("#/media")||hash.startsWith("#/p/")
         ?"جاري تحميل المنشورات…":"جاري تحميل المعلومات…");
@@ -1971,7 +1996,7 @@ function initChrome(){
   const savedTheme=localStorage.getItem(LS_THEME);
   /* الافتراضي أبيض دائماً؛ الليلي باختيار الزائر من الإعدادات فقط */
   document.documentElement.dataset.theme=savedTheme==="dark"?"dark":"light";
-  const overlay=$("#settings-overlay"), settingsBtn=$("#btn-settings");
+  const overlay=$("#settings-overlay"); let settingsOpener=null;
   const themeSwitch=$("#set-theme"), dataSwitch=$("#set-data");
   const syncSettings=()=>{
     const dark=document.documentElement.dataset.theme==="dark";
@@ -2003,16 +2028,24 @@ function initChrome(){
     fontIndex=Number(b.dataset.font);
     localStorage.setItem("spp_font",String(fontIndex)); applyFont(); syncSettings();
   });
-  const openSettings=()=>{
-    overlay.hidden=false; settingsBtn.setAttribute("aria-expanded","true");
+  const openSettings=(opener)=>{
+    settingsOpener=opener||null;
+    overlay.hidden=false;
+    if(settingsOpener) settingsOpener.setAttribute("aria-expanded","true");
     requestAnimationFrame(()=>overlay.classList.add("open"));
     $("#settings-close").focus();
   };
+  openSettingsPanel=openSettings;
   const closeSettings=()=>{
-    overlay.classList.remove("open"); settingsBtn.setAttribute("aria-expanded","false");
-    setTimeout(()=>{overlay.hidden=true;},220); settingsBtn.focus();
+    overlay.classList.remove("open");
+    if(settingsOpener) settingsOpener.setAttribute("aria-expanded","false");
+    setTimeout(()=>{overlay.hidden=true;},220);
+    if(settingsOpener&&document.contains(settingsOpener)) settingsOpener.focus();
   };
-  settingsBtn.onclick=openSettings;
+  document.addEventListener("click",e=>{
+    const b=e.target.closest("[data-open-settings]");
+    if(b) openSettings(b);
+  });
   $("#settings-close").onclick=closeSettings;
   overlay.addEventListener("click",e=>{ if(e.target===overlay) closeSettings(); });
   document.addEventListener("keydown",e=>{

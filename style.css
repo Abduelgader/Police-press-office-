@@ -1395,3 +1395,104 @@ img{max-width:100%}
   input,select,textarea{transition:none!important}
 }
 @media (max-width:760px){.top-register,.settings-btn{display:none!important}}
+
+/* ===== تنظيف الشريط العلوي: التسجيل والإعدادات في الجانبي، بلا وصول سريع ===== */
+html,body{overflow-x:clip}
+.topbar-in{min-width:0}
+.brand{min-width:0;flex:0 1 auto}
+.brand-text{min-width:0}
+.topnav{flex:0 1 auto;min-width:0}
+.top-actions{flex:0 0 auto}
+.side-settings-btn{
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  width:calc(100% - 36px);margin:10px 18px 0;min-height:46px;
+  border:1.5px solid var(--border);border-radius:13px;cursor:pointer;
+  background:var(--surface-2);color:var(--navy);font:inherit;font-weight:800;font-size:.95rem;
+  transition:transform .25s var(--ease),border-color .25s var(--ease),box-shadow .25s var(--ease),background .25s var(--ease);
+}
+html[data-theme="dark"] .side-settings-btn{color:var(--text)}
+.side-settings-btn .ic{width:21px;height:21px;transition:transform .5s var(--ease)}
+.side-settings-btn:hover{transform:translateY(-2px);border-color:var(--gold-2);box-shadow:var(--shadow-hover);background:var(--surface)}
+.side-settings-btn:hover .ic{transform:rotate(70deg)}
+.side-settings-btn:active{transform:scale(.97)}
+@media (prefers-reduced-motion:reduce){
+  .side-settings-btn,.side-settings-btn .ic{transition:none!important}
+  .side-settings-btn:hover{transform:none!important}
+}
+
+/* ===== أيقونات واقعية (Lucide) + تنسيق هاتف أنظف ===== */
+.tone-blue{--tone:#1450a0;--tone-bg:rgba(20,80,160,.10)}
+.tone-gold{--tone:#a87e14;--tone-bg:rgba(217,174,60,.16)}
+.tone-green{--tone:#1e7a34;--tone-bg:rgba(39,160,71,.12)}
+.tone-navy{--tone:#0a2a5e;--tone-bg:rgba(10,42,94,.09)}
+html[data-theme="dark"] .tone-blue{--tone:#8db8f2;--tone-bg:rgba(106,166,232,.16)}
+html[data-theme="dark"] .tone-gold{--tone:#e8c766;--tone-bg:rgba(217,174,60,.16)}
+html[data-theme="dark"] .tone-green{--tone:#6fd68c;--tone-bg:rgba(39,160,71,.18)}
+html[data-theme="dark"] .tone-navy{--tone:#a9c6f2;--tone-bg:rgba(106,166,232,.14)}
+.side-stat{flex-direction:row;align-items:center;gap:10px;padding:11px 12px;text-align:start}
+.stat-ic{flex:0 0 auto;width:42px;height:42px;border-radius:13px;display:grid;place-items:center;color:var(--tone);background:var(--tone-bg)}
+.stat-ic .ic{width:23px;height:23px}
+.stat-txt{display:flex;flex-direction:column;min-width:0;line-height:1.4}
+.stat-txt b{font-size:1.12rem;color:var(--text)}
+.stat-txt span{font-size:.76rem;color:var(--muted)}
+.page-links a{gap:10px}
+.link-ic{flex:0 0 auto;width:34px;height:34px;border-radius:11px;display:grid;place-items:center;color:var(--tone);background:var(--tone-bg)}
+.link-ic .ic{width:19px;height:19px}
+.menu-grid a,.menu-grid button{font-size:1rem;min-height:96px;justify-content:center}
+.menu-ic{width:48px;height:48px;border-radius:15px;display:grid;place-items:center;color:var(--tone);background:var(--tone-bg)}
+.menu-ic .ic{width:26px;height:26px}
+.bottomnav a{gap:2px;font-size:.72rem}
+.bottomnav a .ic{width:23px;height:23px}
+/* زر إعجاب تفاعلي */
+.fb-actions [data-like-btn]{position:relative;overflow:visible;color:var(--muted);transition:color .3s var(--ease),background .25s var(--ease),transform .2s var(--ease)}
+.fb-actions [data-like-btn].liked{color:#d81f3e}
+.fb-actions [data-like-btn].liked .ic{fill:#d81f3e;stroke:#d81f3e;filter:drop-shadow(0 3px 7px rgba(216,31,62,.35))}
+@keyframes like-pop2{0%{transform:scale(1)}35%{transform:scale(1.45) rotate(-8deg)}60%{transform:scale(.88)}100%{transform:scale(1)}}
+.fb-actions [data-like-btn].pop>.ic{animation:like-pop2 .55s var(--ease)}
+.like-heart{position:absolute;inset-inline-start:50%;top:6px;width:15px;height:15px;margin-inline-start:-7px;color:#e8354f;pointer-events:none;z-index:3;animation:heart-fly .95s var(--ease) both}
+.like-heart .ic{width:15px;height:15px;fill:currentColor}
+@keyframes heart-fly{0%{opacity:0;transform:translate(0,4px) scale(.5)}25%{opacity:1}100%{opacity:0;transform:translate(var(--dx),-46px) scale(1.05) rotate(var(--rot))}}
+.like-ring{position:absolute;inset-inline-start:50%;top:50%;width:34px;height:34px;margin:-17px 0 0 -17px;border:2.5px solid rgba(216,31,62,.55);border-radius:50%;pointer-events:none;animation:ring-out .7s var(--ease) both}
+@keyframes ring-out{from{transform:scale(.45);opacity:1}to{transform:scale(1.7);opacity:0}}
+[data-like-count].bump{display:inline-block;animation:count-bump .45s var(--ease)}
+@keyframes count-bump{0%{transform:translateY(0)}40%{transform:translateY(-4px) scale(1.25);color:#d81f3e}100%{transform:none}}
+.count-item .ic{color:var(--muted)}
+/* هاتف: بطاقة معلومات قصيرة مرتبة */
+@media (max-width:760px){
+  .wrap{padding-inline:12px}
+  .home-layout{gap:14px}
+  .page-info{padding-bottom:14px;border-radius:18px}
+  .page-cover{height:64px}
+  .page-logo{width:66px;height:66px;margin-top:-33px;border-width:3px;padding:4px}
+  .page-info h2{font-size:1.02rem;margin:0 14px 2px;line-height:1.55}
+  .side-stats{grid-template-columns:1fr 1fr;gap:8px;margin:12px 12px 0}
+  .side-stat{padding:9px 10px;gap:8px;border-radius:14px;min-height:62px}
+  .stat-ic{width:38px;height:38px;border-radius:12px}
+  .stat-ic .ic{width:21px;height:21px}
+  .stat-txt b{font-size:1.02rem}
+  .stat-txt span{font-size:.72rem}
+  .page-reg{margin:12px 12px 0;width:calc(100% - 24px);min-height:48px}
+  .side-settings-btn{margin:9px 12px 0;width:calc(100% - 24px)}
+  .side-faq{margin:10px 12px 0}
+  .page-links{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 12px 0;overflow:visible;padding:0}
+  .page-links a{min-height:48px;padding:7px 9px;background:var(--surface-2);border:1px solid var(--border);border-radius:13px;font-size:.84rem;font-weight:700;line-height:1.45}
+  .page-links a:hover{padding-inline-start:9px}
+  .link-ic{width:31px;height:31px;border-radius:10px}
+  .link-ic .ic{width:17px;height:17px}
+  .menu-grid{gap:9px}
+  .menu-grid a,.menu-grid button{min-height:92px;padding:13px 6px;border-radius:17px}
+  .hero{padding:20px 17px}
+  .card{border-radius:17px}
+}
+@media (max-width:380px){
+  .side-stat{gap:6px;padding:8px}
+  .stat-ic{width:34px;height:34px}
+  .page-links a{font-size:.8rem}
+  .bottomnav a{font-size:.66rem}
+}
+@media (prefers-reduced-motion:reduce){
+  .like-heart,.like-ring{display:none!important}
+  .fb-actions [data-like-btn].pop>.ic,[data-like-count].bump{animation:none!important}
+}
+.comment-as{display:flex;align-items:center;gap:9px;margin:0 0 10px;padding:9px 12px;background:var(--surface-2);border:1px solid var(--border);border-radius:13px;font-size:.92rem}
+.comment-as .comment-avatar{flex:0 0 auto}
