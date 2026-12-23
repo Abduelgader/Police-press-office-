@@ -38,6 +38,8 @@ const DEFAULT_SETTINGS = {
 };
 let siteSettings = {...DEFAULT_SETTINGS};
 let beneficiaries = [];
+let postsLoaded = false;
+let adminVerified = false;
 function setting(k){ return (siteSettings[k]||"").trim() || DEFAULT_SETTINGS[k] || ""; }
 function branchList(){
   return setting("branches_text").split("\n").map(l=>l.trim()).filter(Boolean).map(l=>{
@@ -88,17 +90,28 @@ function savePreview(){ localStorage.setItem(LS_POSTS, JSON.stringify(posts)); l
 async function sbFetch(path, opts={}){
   const headers = { "apikey": CFG.SUPABASE_ANON_KEY, "Content-Type":"application/json", ...(opts.headers||{}) };
   headers["Authorization"] = "Bearer " + (opts.token || CFG.SUPABASE_ANON_KEY);
-  const res = await fetch(CFG.SUPABASE_URL.replace(/\/$/,"") + path, { ...opts, headers });
+  const ctrl = new AbortController();
+  const timer = setTimeout(()=>ctrl.abort(), 15000);
+  let res;
+  try{ res = await fetch(CFG.SUPABASE_URL.replace(/\/$/,"") + path, { ...opts, headers, signal: ctrl.signal }); }
+  finally{ clearTimeout(timer); }
   if(!res.ok){ const txt = await res.text().catch(()=> ""); throw new Error("Supabase " + res.status + " " + txt.slice(0,180)); }
   if(res.status === 204) return null;
   const txt = await res.text(); return txt ? JSON.parse(txt) : null;
 }
 async function loadPosts(){
-  if(!SUPABASE_ON){ loadPreview(); return; }
+  if(!SUPABASE_ON){ loadPreview(); postsLoaded=true; return; }
   const q = adminToken
     ? "/rest/v1/posts?select=*&order=published_at.desc.nullslast"
     : "/rest/v1/posts?select=*&status=eq.published&order=published_at.desc.nullslast";
   posts = await sbFetch(q, { token: adminToken || undefined });
+  postsLoaded = true;
+}
+async function verifyAdmin(){
+  if(!SUPABASE_ON) return true;
+  if(!adminToken) return false;
+  try{ return (await sbFetch("/rest/v1/rpc/is_admin",{method:"POST",token:adminToken,body:"{}"})) === true; }
+  catch(e){ return false; }
 }
 async function loadInquiries(){
   if(!SUPABASE_ON){ loadPreview(); return; }
@@ -151,13 +164,11 @@ function cardHtml(p, pinned=false){
   </article>`;
 }
 function sideStatsHtml(pubCount){
-  const visits=publishedPosts().filter(x=>x.type==="زيارة ميدانية").length;
   const items=[
     ["3","فئات مستفيدة"],
     [setting("stat_branches")||String(branchList().length),"فرعاً ومكتب خدمة"],
     [setting("stat_beneficiaries")||"مفتوح","تسجيل المستفيدين"],
-    [pubCount>0?String(pubCount):"موثّقة","إعلانات وأخبار"],
-    [visits>0?String(visits):"ميدانية","زيارات للأسر"]
+    [pubCount>0?String(pubCount):"موثّقة","إعلانات وأخبار"]
   ];
   return `<div class="side-stats" aria-label="إحصائيات موجزة">${items.map(i=>
     `<div class="side-stat"><b>${esc(i[0])}</b><span>${esc(i[1])}</span></div>`).join("")}</div>`;
@@ -414,8 +425,7 @@ function renderServices(){
       <p style="color:var(--muted);font-size:.9rem">خيار ثانوي: <a href="${esc(REG_URL())}" target="_blank" rel="noopener">بوابة التسجيل الخارجية المعتمدة</a> (تفتح في تبويب جديد). لا تسجل عبر روابط أو أرقام غير معلنة هنا، ولا تدفع أي رسوم.</p>
     </section>
   </div>
-  ${fraudNoticeHtml()}
-  ${faqHtml()}`;
+  ${fraudNoticeHtml()}`;
   renderUrgent();
 }
 function renderAbout(){
@@ -497,7 +507,8 @@ function renderInquiry(){
     </form>
   </section>`;
   const form=$("#inq-form"), msg=$("#inq-msg");
-  form.message.oninput=()=>$("#inq-count").textContent=form.message.value.length;
+  const F=n=>form.elements.namedItem(n); /* form.name خاصية النموذج نفسه، لا حقل الاسم */
+  F("message").oninput=()=>$("#inq-count").textContent=F("message").value.length;
   let turnstileToken="";
   if(CFG.TURNSTILE_SITE_KEY){
     const s=document.createElement("script");
@@ -507,8 +518,8 @@ function renderInquiry(){
   }
   form.onsubmit=async e=>{
     e.preventDefault();
-    const name=form.name.value.trim(), phone=form.phone.value.trim(), topic=form.topic.value, message=form.message.value.trim();
-    if(form.website.value){ return; } // فخ سبام: صمت
+    const name=F("name").value.trim(), phone=F("phone").value.trim(), topic=F("topic").value, message=F("message").value.trim();
+    if(F("website").value){ return; } // فخ سبام: صمت
     if(name.length<2){ msg.textContent="اكتب اسم المرسل من فضلك."; return; }
     if(message.length<10){ msg.textContent="نص الرسالة قصير جداً؛ اشرح رسالتك أكثر."; return; }
     if((message.match(/https?:\/\//g)||[]).length>1){ msg.textContent="لا تكثر الروابط في الرسالة؛ رابط واحد يكفي إن لزم."; return; }
@@ -672,7 +683,13 @@ function renderAdmin(){
       e.preventDefault(); const f=e.target; $("#login-msg").textContent="جارٍ التحقق…";
       try{
         const r=await sbFetch("/auth/v1/token?grant_type=password",{method:"POST",body:JSON.stringify({email:f.email.value.trim(),password:f.password.value})});
-        adminToken=r.access_token; sessionStorage.setItem("spp_admin_token",adminToken);
+        adminToken=r.access_token;
+        if(!(await verifyAdmin())){
+          adminToken=""; adminVerified=false; sessionStorage.removeItem("spp_admin_token");
+          $("#login-msg").textContent="هذا الحساب غير مضاف في جدول admins، فلا يمكنه دخول لوحة التحكم.";
+          return;
+        }
+        adminVerified=true; sessionStorage.setItem("spp_admin_token",adminToken);
         await loadPosts(); toast("مرحباً بك ✓"); renderAdmin();
       }catch(err){ $("#login-msg").textContent="تعذر تسجيل الدخول. تحقق من البريد وكلمة المرور، وتأكد أن الحساب مضاف في جدول admins."; }
     };
@@ -694,7 +711,7 @@ function renderAdmin(){
   </div>
   <div id="admin-body"></div>`;
   document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{adminTab=b.dataset.tab;if(adminTab!=="new")editingId=null;renderAdmin();});
-  const lo=$("#btn-logout"); if(lo) lo.onclick=()=>{adminToken="";sessionStorage.removeItem("spp_admin_token");loadPosts().then(renderAdmin);};
+  const lo=$("#btn-logout"); if(lo) lo.onclick=()=>{adminToken="";adminVerified=false;sessionStorage.removeItem("spp_admin_token");postsLoaded=false;loadPosts().then(renderAdmin);};
   if(adminTab==="posts") renderAdminPosts();
   else if(adminTab==="new") renderAdminForm();
   else if(adminTab==="settings") renderAdminSettings();
@@ -939,7 +956,7 @@ async function route(){
   const hash=location.hash||"#/";
   window.scrollTo({top:0});
   try{
-    if(SUPABASE_ON&&!adminToken&&!posts.length){
+    if(SUPABASE_ON&&!postsLoaded){
       $("#main").innerHTML=loadingHtml(hash.startsWith("#/media")||hash.startsWith("#/p/")
         ?"جاري تحميل المنشورات…":"جاري تحميل المعلومات…");
       try{ await loadPosts(); }catch(e){}
@@ -951,7 +968,14 @@ async function route(){
     else if(hash==="#/media"){ setNav("media"); renderMedia(); }
     else if(hash==="#/register"){ setNav("register"); renderRegister(); }
     else if(hash==="#/contact"||hash==="#/inquiry"){ setNav("contact"); renderContact(); }
-    else if(hash==="#/admin"){ setNav(""); if(SUPABASE_ON&&adminToken) await loadPosts(); renderAdmin(); }
+    else if(hash==="#/admin"){ setNav("");
+      if(SUPABASE_ON&&adminToken&&!adminVerified){
+        $("#main").innerHTML=loadingHtml("جاري تحميل المعلومات…");
+        adminVerified=await verifyAdmin();
+        if(!adminVerified){ adminToken=""; sessionStorage.removeItem("spp_admin_token"); }
+      }
+      if(SUPABASE_ON&&adminToken) await loadPosts();
+      renderAdmin(); }
     else{ setNav("home"); renderHome(); }
   }catch(err){
     $("#main").innerHTML=`<div class="empty">تعذر تحميل المحتوى الآن. تحقق من الاتصال وحاول مجدداً.<br><small>${esc(err.message)}</small></div>`;
@@ -966,46 +990,71 @@ function initChrome(){
   $("#footer-note").textContent=SUPABASE_ON?"":"نسخة معاينة ببيانات تجريبية موسومة — تُستبدل بالمحتوى والأرقام الرسمية المعتمدة قبل الإطلاق.";
   $("#preview-banner").hidden=SUPABASE_ON;
   const savedTheme=localStorage.getItem(LS_THEME);
-  /* الافتراضي أبيض دائماً؛ الليلي باختيار الزائر من الزر فقط */
+  /* الافتراضي أبيض دائماً؛ الليلي باختيار الزائر من الإعدادات فقط */
   document.documentElement.dataset.theme=savedTheme==="dark"?"dark":"light";
-  const themeBtn=$("#btn-theme");
-  const syncTheme=()=>{const d=document.documentElement.dataset.theme==="dark";
-    themeBtn.setAttribute("aria-pressed",d); themeBtn.innerHTML=(d?ICON_SUN:ICON_MOON)+"<small>ثيم</small>";
-    themeBtn.title=d?"الوضع النهاري":"الوضع الليلي";};
-  syncTheme();
-  themeBtn.onclick=()=>{
+  const overlay=$("#settings-overlay"), settingsBtn=$("#btn-settings");
+  const themeSwitch=$("#set-theme"), dataSwitch=$("#set-data");
+  const syncSettings=()=>{
+    const dark=document.documentElement.dataset.theme==="dark";
+    themeSwitch.setAttribute("aria-checked",String(dark));
+    themeSwitch.classList.toggle("on",dark);
+    const dataOn=document.body.classList.contains("data-saver");
+    dataSwitch.setAttribute("aria-checked",String(dataOn));
+    dataSwitch.classList.toggle("on",dataOn);
+    document.querySelectorAll("[data-font]").forEach(b=>
+      b.classList.toggle("active",Number(b.dataset.font)===fontIndex));
+  };
+  themeSwitch.onclick=()=>{
     const dark=document.documentElement.dataset.theme!=="dark";
     document.documentElement.dataset.theme=dark?"dark":"light";
-    localStorage.setItem(LS_THEME,dark?"dark":"light"); syncTheme();
+    localStorage.setItem(LS_THEME,dark?"dark":"light"); syncSettings();
   };
-  const dataBtn=$("#btn-data");
-  if(localStorage.getItem(LS_DATA)==="1"){ document.body.classList.add("data-saver"); dataBtn.setAttribute("aria-pressed","true"); }
-  dataBtn.onclick=()=>{
+  if(localStorage.getItem(LS_DATA)==="1") document.body.classList.add("data-saver");
+  dataSwitch.onclick=()=>{
     const on=document.body.classList.toggle("data-saver");
-    dataBtn.setAttribute("aria-pressed",on); localStorage.setItem(LS_DATA,on?"1":"0");
+    localStorage.setItem(LS_DATA,on?"1":"0"); syncSettings();
     toast(on?"وضع توفير البيانات: الصور مخفية":"الصور ظاهرة");
   };
-  $("#btn-search").onclick=()=>{
-    sessionStorage.setItem("spp_focus_search","1");
-    if(location.hash!=="#/media") location.hash="#/media";
-    else focusMediaSearch();
+  /* حجم الخط لكبار السن وضعاف النظر: ثلاث درجات محفوظة */
+  const fontSizes=["100%","112%","125%"];
+  let fontIndex=Math.min(2,Math.max(0,Number(localStorage.getItem("spp_font")||0)));
+  const applyFont=()=>{document.documentElement.style.fontSize=fontSizes[fontIndex];};
+  applyFont();
+  document.querySelectorAll("[data-font]").forEach(b=>b.onclick=()=>{
+    fontIndex=Number(b.dataset.font);
+    localStorage.setItem("spp_font",String(fontIndex)); applyFont(); syncSettings();
+  });
+  const openSettings=()=>{
+    overlay.hidden=false; settingsBtn.setAttribute("aria-expanded","true");
+    requestAnimationFrame(()=>overlay.classList.add("open"));
+    $("#settings-close").focus();
   };
-  /* تكبير الخط لكبار السن وضعاف النظر: ثلاث درجات محفوظة */
-  const fontBtn=$("#btn-font");
-  if(fontBtn){
-    const sizes=["100%","112%","125%"];
-    let fi=Number(localStorage.getItem("spp_font")||0);
-    const applyFont=()=>{document.documentElement.style.fontSize=sizes[fi];
-      fontBtn.setAttribute("aria-pressed",fi>0); fontBtn.title="حجم الخط: "+sizes[fi];};
-    applyFont();
-    fontBtn.onclick=()=>{fi=(fi+1)%sizes.length;localStorage.setItem("spp_font",String(fi));applyFont();
-      toast("حجم الخط "+sizes[fi]);};
-  }
+  const closeSettings=()=>{
+    overlay.classList.remove("open"); settingsBtn.setAttribute("aria-expanded","false");
+    setTimeout(()=>{overlay.hidden=true;},220); settingsBtn.focus();
+  };
+  settingsBtn.onclick=openSettings;
+  $("#settings-close").onclick=closeSettings;
+  overlay.addEventListener("click",e=>{ if(e.target===overlay) closeSettings(); });
+  document.addEventListener("keydown",e=>{
+    if(e.key==="Escape"&&!overlay.hidden) closeSettings();
+  });
+  syncSettings();
 }
 window.addEventListener("hashchange",route);
 initChrome();
+const loaderStartedAt=performance.now();
+let loaderHidden=false;
+function hideLoader(){
+  if(loaderHidden) return; loaderHidden=true;
+  const loader=$("#loader"); if(!loader) return;
+  const wait=Math.max(0,1250-(performance.now()-loaderStartedAt));
+  setTimeout(()=>{
+    loader.classList.add("done");
+    setTimeout(()=>loader.remove(),650);
+  },wait);
+}
+setTimeout(hideLoader,4500); /* لا تعلق الشاشة أبداً لو تأخرت الشبكة */
 Promise.allSettled([loadPosts(),loadSettings()]).then(async()=>{
-  await route();
-  const loader=$("#loader");
-  if(loader){ loader.classList.add("done"); setTimeout(()=>loader.remove(),650); }
+  try{ await route(); }finally{ hideLoader(); }
 });

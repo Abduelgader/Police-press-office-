@@ -20,11 +20,20 @@
 </head>
 <body>
 <div id="loader" class="loader" role="status" aria-label="جاري تحميل الموقع">
-  <img src="logo.jpg" alt="شعار الإدارة العامة لخدمات المتقاعدين وأسر الشهداء">
-  <div class="loader-ring" aria-hidden="true"></div>
-  <p>الإدارة العامة لخدمات المتقاعدين وأسر الشهداء</p>
+  <div class="loader-card">
+    <div class="loader-logo-wrap" aria-hidden="true">
+      <span class="loader-halo"></span>
+      <span class="loader-ring loader-ring-gold"></span>
+      <span class="loader-ring loader-ring-green"></span>
+      <img src="logo.jpg" alt="">
+      <span class="loader-shine"></span>
+    </div>
+    <p class="loader-name">الإدارة العامة لخدمات المتقاعدين<br>وأسر الشهداء</p>
+    <p class="loader-tag">رعاية ووفاء… لمن خدموا الوطن وأسرهم</p>
+    <div class="loader-progress" aria-hidden="true"><span></span></div>
+    <p class="loader-status">جاري التحميل<span class="loader-dots" aria-hidden="true"><i>.</i><i>.</i><i>.</i></span></p>
+  </div>
 </div>
-<script>if(sessionStorage.getItem("spp_loader_shown")==="1"){var l=document.getElementById("loader");if(l)l.remove();}else{sessionStorage.setItem("spp_loader_shown","1");}</script>
 <a class="skip-link" href="#main">تخطَّ إلى المحتوى</a>
 
 <div id="preview-banner" class="preview-banner" hidden>
@@ -45,22 +54,13 @@
       <a href="#/" data-nav="home">الرئيسية</a>
       <a href="#/about" data-nav="about">عن الإدارة</a>
       <a href="#/services" data-nav="services">دليل الخدمات</a>
-      <a href="#/projects" data-nav="projects">المشروعات والشراكات</a>
+      <a href="#/projects" data-nav="projects">المشروعات</a>
       <a href="#/media" data-nav="media">المركز الإعلامي</a>
-      <a href="#/contact" data-nav="contact">تواصل معنا</a>
+      <a href="#/contact" data-nav="contact">تواصلنا</a>
     </nav>
     <div class="top-actions">
-      <button id="btn-search" class="icon-btn" type="button" aria-label="بحث" title="بحث"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><small>بحث</small></button>
-      <button id="btn-data" class="icon-btn" type="button" aria-label="وضع توفير البيانات" aria-pressed="false" title="توفير البيانات: إخفاء الصور"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15l4-6"/><path d="M4 15a8 8 0 1 1 16 0"/><path d="M2 19h20"/></svg><small>بيانات</small></button>
-      <button id="btn-font" class="icon-btn font-btn" type="button" aria-label="تكبير الخط" aria-pressed="false" title="حجم الخط">A+<small>خط</small></button>
-      <button id="btn-theme" class="icon-btn" type="button" aria-label="الوضع الليلي" aria-pressed="false" title="الوضع الليلي"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/></svg><small>ثيم</small></button>
-    </div>
-  </div>
-  <div class="trustbar">
-    <div class="wrap trust-in">
-      <a class="trust-reg" href="#/register">تسجيل المستفيدين</a>
-      <span class="trust-note">لا رسوم عبر رسائل أو أرقام شخصية مقابل الخدمات — أي طلب من هذا النوع احتيال</span>
-      <a class="trust-fb fb-icon-btn" id="trust-fb" href="#" target="_blank" rel="noopener" aria-label="صفحتنا في فيسبوك" title="صفحتنا في فيسبوك"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13.5 21.9v-7.4h2.5l.4-2.9h-2.9V9.7c0-.8.2-1.4 1.4-1.4h1.6V5.7c-.3 0-1.2-.1-2.3-.1-2.3 0-3.9 1.4-3.9 4v2H7.8v2.9h2.5v7.4h3.2z"/></svg></a>
+      <a class="btn green top-register" href="#/register"><span class="reg-full">تسجيل المستفيدين</span><span class="reg-short">التسجيل</span></a>
+      <button id="btn-settings" class="settings-btn" type="button" aria-label="إعدادات العرض" aria-haspopup="dialog" aria-expanded="false" title="إعدادات العرض"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.51 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9c.24.6.86 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z"/></svg><small>الإعدادات</small></button>
     </div>
   </div>
 </header>
@@ -94,6 +94,32 @@
   <a href="#/contact" data-nav="contact"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>تواصلنا</a>
 </nav>
 
+
+<div id="settings-overlay" class="settings-overlay" hidden>
+  <div class="settings-panel" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+    <div class="settings-head">
+      <h2 id="settings-title">إعدادات العرض</h2>
+      <button id="settings-close" class="settings-close" type="button" aria-label="إغلاق الإعدادات">✕</button>
+    </div>
+    <div class="setting-row">
+      <div><strong>الوضع الليلي</strong><small>مظهر داكن مريح للعين في الليل، والنهاري هو الافتراضي.</small></div>
+      <button id="set-theme" class="switch" type="button" role="switch" aria-checked="false" aria-label="الوضع الليلي"><span></span></button>
+    </div>
+    <div class="setting-row setting-col">
+      <div><strong>حجم الخط</strong><small>كبّر الخط لقراءة أوضح، خصوصاً لكبار السن.</small></div>
+      <div class="font-choices" role="group" aria-label="حجم الخط">
+        <button type="button" data-font="0">عادي</button>
+        <button type="button" data-font="1">كبير</button>
+        <button type="button" data-font="2">أكبر</button>
+      </div>
+    </div>
+    <div class="setting-row">
+      <div><strong>توفير البيانات</strong><small>إخفاء صور المنشورات لتسريع الموقع على الشبكات الضعيفة.</small></div>
+      <button id="set-data" class="switch" type="button" role="switch" aria-checked="false" aria-label="توفير البيانات"><span></span></button>
+    </div>
+    <p class="settings-note">تُحفظ إعداداتك في متصفحك وتُطبق في زيارتك القادمة.</p>
+  </div>
+</div>
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
 <script src="config.js"></script>
