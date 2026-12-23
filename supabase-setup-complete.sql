@@ -84,6 +84,9 @@ create trigger posts_before_write
   before insert or update on public.posts
   for each row execute function public.posts_before_write();
 
+-- رابط فيديو المنشور (يوتيوب أو MP4) يظهر داخل بطاقة المنشور
+alter table public.posts add column if not exists video_url text not null default '';
+
 create index if not exists posts_published_idx
   on public.posts (status, published_at desc);
 create index if not exists posts_filter_idx

@@ -128,6 +128,23 @@ const ICON_WA='<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path fill
 const ICON_IG='<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="1" fill="currentColor" stroke="none"/></svg>';
 const ICON_X='<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M17.8 3h3l-6.7 7.7L22 21h-6.2l-4.8-6.3L5.4 21h-3l7.2-8.2L2 3h6.4l4.4 5.8L17.8 3zm-1.1 16.1h1.7L7.4 4.8H5.6l11.1 14.3z"/></svg>';
 const ICON_LINK='<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M10 14a5 5 0 0 0 7.1 0l2.8-2.8a5 5 0 0 0-7-7.1L11.5 5.4"/><path d="M14 10a5 5 0 0 0-7.1 0L4.1 12.8a5 5 0 0 0 7 7.1l1.4-1.3"/></svg>';
+const ICON_IMAGE='<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="m4 18 5-5 3 3 3-3 5 5"/></svg>';
+const ICON_VIDEO='<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="3"/><path d="m16 10 5-3v10l-5-3"/></svg>';
+const ICON_PIN='<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6l-1 7 3 3H7l3-3-1-7z"/><path d="M12 14v7"/></svg>';
+const ICON_EDIT='<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17v3z"/><path d="m13.5 6.5 3 3"/></svg>';
+const ICON_TRASH='<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m-8 0 1 13h8l1-13"/></svg>';
+const ICON_DOC='<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/></svg>';
+const ICON_USERS='<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.2 3.4-5 6.5-5s5.7 1.8 6.5 5M16 5.2a3.5 3.5 0 0 1 0 5.9M18.5 15.4c1.6.7 2.6 2.2 3 4.6"/></svg>';
+const ICON_MAIL='<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg>';
+const ICON_GEAR='<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/></svg>';
+const ICON_PLUS='<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
+function videoEmbedHtml(url){
+  const u=String(url||"").trim(); if(!u) return "";
+  const yt=u.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([\w-]{6,})/);
+  if(yt) return `<div class="card-video"><iframe src="https://www.youtube-nocookie.com/embed/${esc(yt[1])}" title="فيديو المنشور" loading="lazy" allow="accelerometer; autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe></div>`;
+  if(/\.(mp4|webm)(\?|$)/i.test(u)) return `<div class="card-video"><video controls preload="metadata" src="${esc(u)}"></video></div>`;
+  return `<p class="post-meta-line"><a href="${esc(u)}" target="_blank" rel="noopener">مشاهدة فيديو المنشور</a></p>`;
+}
 
 function deviceId(){
   let id=localStorage.getItem("spp_device_id");
@@ -219,7 +236,8 @@ function cardHtml(p, pinned=false, opts={}){
   const excerpt=(p.summary||full.slice(0,220)).trim();
   const hasMore=full.length>excerpt.length+10;
   const expanded=!!opts.expanded;
-  const media=p.image_url
+  const media=p.video_url ? videoEmbedHtml(p.video_url)
+    : p.image_url
     ? `<a class="card-media" href="#/p/${encodeURIComponent(p.slug)}" aria-label="فتح المنشور"><img src="${esc(p.image_url)}" alt="${esc(p.image_alt||"")}" loading="lazy"></a>`:"";
   return `<article class="card fb-card ${pinned?"pinned-card":""}" data-post-card="${esc(pid)}" data-slug="${esc(p.slug)}">
     <div class="card-head">
@@ -1104,22 +1122,31 @@ function renderAdmin(){
     };
     return;
   }
+  const tabBtn=(id,icon,label)=>`<button class="admin-tab ${adminTab===id?"active":""}" data-tab="${id}" type="button">${icon}<span>${label}</span></button>`;
   $("#main").innerHTML=`
-  <div class="admin-head"><h1 style="margin:0;font-size:1.4rem">لوحة تحكم الإدارة</h1>
-    <span class="badge ${SUPABASE_ON?"type":"demo"}">${SUPABASE_ON?"Supabase متصل":"وضع معاينة محلي"}</span>
-    <span style="margin-inline-start:auto"></span>
-    ${SUPABASE_ON?'<button class="btn ghost small" id="btn-logout" type="button">تسجيل خروج</button>':""}
-  </div>
-  ${SUPABASE_ON?"":'<div class="notice">معاينة فقط: التعديلات تحفظ في متصفحك (localStorage) ولا تصل الجمهور. هيّئ Supabase في config.js وشغّل supabase-setup-complete.sql للتشغيل الحقيقي.</div>'}
-  <div class="admin-tabs">
-    <button class="chip ${adminTab==="posts"?"active":""}" data-tab="posts" type="button">المنشورات (${posts.length})</button>
-    <button class="chip ${adminTab==="new"?"active":""}" data-tab="new" type="button">${editingId?"تعديل منشور":"منشور جديد"}</button>
-    <button class="chip ${adminTab==="inquiries"?"active":""}" data-tab="inquiries" type="button">الشكاوى والمقترحات</button>
-    <button class="chip ${adminTab==="comments"?"active":""}" data-tab="comments" type="button">تعليقات المنشورات</button>
-    <button class="chip ${adminTab==="beneficiaries"?"active":""}" data-tab="beneficiaries" type="button">المستفيدون المسجلون</button>
-    <button class="chip ${adminTab==="settings"?"active":""}" data-tab="settings" type="button">إعدادات الموقع</button>
-  </div>
-  <div id="admin-body"></div>`;
+  <div class="admin-shell">
+    <div class="admin-head">
+      <img class="admin-head-logo" src="${esc(logoSrc())}" alt="">
+      <div class="admin-head-text">
+        <h1>لوحة تحكم الإدارة</h1>
+        <p>${esc(ORG())}</p>
+      </div>
+      <span class="admin-status ${SUPABASE_ON?"on":"demo"}"><i></i>${SUPABASE_ON?"متصل بقاعدة البيانات":"وضع معاينة محلي"}</span>
+      ${SUPABASE_ON?'<button class="btn ghost small" id="btn-logout" type="button">تسجيل خروج</button>':""}
+    </div>
+    ${SUPABASE_ON?"":'<div class="notice">معاينة فقط: التعديلات تحفظ في متصفحك (localStorage) ولا تصل الجمهور. هيّئ Supabase في config.js وشغّل supabase-setup-complete.sql للتشغيل الحقيقي.</div>'}
+    <div class="admin-layout">
+      <nav class="admin-tabs" aria-label="أقسام لوحة التحكم">
+        ${tabBtn("posts",ICON_DOC,`المنشورات <b>${posts.length}</b>`)}
+        ${tabBtn("new",ICON_PLUS,editingId?"تعديل منشور":"منشور جديد")}
+        ${tabBtn("inquiries",ICON_MAIL,"الشكاوى والمقترحات")}
+        ${tabBtn("comments",ICON_COMMENT,"تعليقات المنشورات")}
+        ${tabBtn("beneficiaries",ICON_USERS,"المستفيدون المسجلون")}
+        ${tabBtn("settings",ICON_GEAR,"إعدادات الموقع")}
+      </nav>
+      <div id="admin-body" class="admin-content"></div>
+    </div>
+  </div>`;
   document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{adminTab=b.dataset.tab;if(adminTab!=="new")editingId=null;renderAdmin();});
   const lo=$("#btn-logout"); if(lo) lo.onclick=()=>{adminToken="";adminVerified=false;sessionStorage.removeItem("spp_admin_token");postsLoaded=false;loadPosts().then(renderAdmin);};
   if(adminTab==="posts") renderAdminPosts();
@@ -1131,15 +1158,50 @@ function renderAdmin(){
   renderUrgent();
 }
 function renderAdminPosts(){
-  const sorted=[...posts].sort((a,b)=>new Date(b.published_at||b.updated_at||0)-new Date(a.published_at||a.updated_at||0));
-  $("#admin-body").innerHTML=sorted.length?`<div class="admin-list">${sorted.map(p=>`
-    <div class="admin-row"><div class="grow"><strong>${esc(p.title)}</strong>
-    <small>${esc(p.type)} · ${esc(p.state||"")} · ${p.status==="published"?"منشور":"مسودة"}${p.pinned?" · مثبّت":""}${p.urgent?" · عاجل":""} · ${fmtDate(p.published_at)}</small></div>
-    <a class="btn ghost small" href="#/p/${encodeURIComponent(p.slug)}">عرض</a>
-    <button class="btn ghost small" data-edit="${esc(p.id)}" type="button">تعديل</button>
-    <button class="btn danger small" data-del="${esc(p.id)}" type="button">حذف</button></div>`).join("")}</div>`
-    :`<div class="empty">لا منشورات بعد.</div>`;
+  const sorted=[...posts].sort((a,b)=>(b.pinned-a.pinned)||new Date(b.published_at||b.updated_at||0)-new Date(a.published_at||a.updated_at||0));
+  $("#admin-body").innerHTML=`
+    <div class="admin-section-head">
+      <div><h2>المنشورات</h2><p>${posts.length} منشوراً · ${posts.filter(p=>p.status==="published").length} منشوراً للجمهور · ${posts.filter(p=>p.status!=="published").length} مسودة</p></div>
+      <button class="btn green" id="admin-new-post" type="button">${ICON_PLUS} منشور جديد</button>
+    </div>
+    ${sorted.length?`<div class="admin-posts">${sorted.map(p=>`
+    <article class="admin-post-card">
+      <div class="admin-post-head">
+        <img class="card-avatar" src="${esc(logoSrc())}" alt="">
+        <div class="card-head-text"><strong>${esc(ORG())}</strong>
+          <small>${fmtDate(p.published_at)}${p.state?" · "+esc(p.state):""}</small></div>
+        <span class="status-pill ${p.status==="published"?"published":"draft"}">${p.status==="published"?"منشور":"مسودة"}</span>
+      </div>
+      <div class="admin-post-body">
+        <h3>${esc(p.title)}</h3>
+        <p>${esc((p.summary||p.body||"").slice(0,180))}</p>
+        <div class="admin-post-tags">
+          <span>${esc(p.type)}</span>${p.unit?`<span>${esc(p.unit)}</span>`:""}
+          ${p.pinned?`<span class="tag-pin">${ICON_PIN} مثبّت</span>`:""}
+          ${p.urgent?'<span class="tag-urgent">عاجل</span>':""}
+          ${p.video_url?`<span>${ICON_VIDEO} فيديو</span>`:""}
+        </div>
+      </div>
+      ${p.image_url?`<img class="admin-post-img" src="${esc(p.image_url)}" alt="${esc(p.image_alt||"")}" loading="lazy">`:""}
+      <div class="admin-post-actions">
+        <a class="btn ghost small" href="#/p/${encodeURIComponent(p.slug)}">${ICON_EYE} عرض</a>
+        <button class="btn ghost small" data-edit="${esc(p.id)}" type="button">${ICON_EDIT} تعديل</button>
+        <button class="btn ghost small" data-pin="${esc(p.id)}" type="button">${ICON_PIN} ${p.pinned?"إلغاء التثبيت":"تثبيت"}</button>
+        <button class="btn danger small" data-del="${esc(p.id)}" type="button">${ICON_TRASH} حذف</button>
+      </div>
+    </article>`).join("")}</div>`
+    :`<div class="empty">لا منشورات بعد. اضغط «منشور جديد» لكتابة أول منشور.</div>`}`;
+  $("#admin-new-post").onclick=()=>{editingId=null;adminTab="new";renderAdmin();};
   document.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>{editingId=b.dataset.edit;adminTab="new";renderAdmin();});
+  document.querySelectorAll("[data-pin]").forEach(b=>b.onclick=async()=>{
+    const p=posts.find(x=>String(x.id)===b.dataset.pin); if(!p) return;
+    try{
+      if(SUPABASE_ON) await sbFetch("/rest/v1/posts?id=eq."+encodeURIComponent(p.id),
+        {method:"PATCH",token:adminToken,body:JSON.stringify({pinned:!p.pinned}),headers:{Prefer:"return=minimal"}});
+      p.pinned=!p.pinned; if(!SUPABASE_ON) savePreview();
+      toast(p.pinned?"اتثبّت المنشور ✓":"اتلغى التثبيت"); renderAdminPosts();
+    }catch(e){ toast("تعذر التثبيت"); }
+  });
   document.querySelectorAll("[data-del]").forEach(b=>b.onclick=async()=>{
     const p=posts.find(x=>String(x.id)===b.dataset.del);
     if(!confirm("حذف هذا المنشور نهائياً؟\n"+(p?p.title:""))) return;
@@ -1153,54 +1215,153 @@ function renderAdminPosts(){
 }
 function options(list,val){ return list.map(x=>`<option ${x===val?"selected":""}>${esc(x)}</option>`).join(""); }
 function renderAdminForm(){
+  clearPendingImages();
   const p = editingId?posts.find(x=>String(x.id)===String(editingId))||{}:{};
   const v=(k,d="")=>esc(p[k]??d);
-  $("#admin-body").innerHTML=`<form id="post-form" class="panel">
-    <div class="form-grid">
-      <label class="field full">العنوان *<input name="title" required maxlength="180" value="${v("title")}"></label>
-      <label class="field full">الملخص<textarea name="summary" maxlength="400" style="min-height:64px">${v("summary")}</textarea></label>
-      <label class="field full">نص المنشور *<textarea name="body" required style="min-height:180px">${v("body")}</textarea></label>
-      <label class="field">نوع المنشور<select name="type">${options(TYPES,p.type)}</select></label>
-      <label class="field">الولاية<select name="state">${options(STATES,p.state)}</select></label>
-      <label class="field">المحلية / المدينة<input name="locality" maxlength="60" value="${v("locality")}"></label>
-      <label class="field">الفئة المستهدفة<select name="unit">${options(UNITS,p.unit)}</select></label>
-      <label class="field">تاريخ الحدث<input name="event_date" type="date" value="${v("event_date")}"></label>
-      <label class="field">الحالة<select name="status"><option value="draft" ${p.status!=="published"?"selected":""}>مسودة</option><option value="published" ${p.status==="published"?"selected":""}>منشور</option></select></label>
-      <label class="field">مكان / موعد الإعلان (إن وجد)<input name="claim_place" maxlength="120" value="${v("claim_place")}"></label>
-      <label class="field">تاريخ انتهاء الإعلان<input name="claim_deadline" type="date" value="${v("claim_deadline")}"></label>
-      <label class="field full">وسوم (افصل بفاصلة)<input name="tags" value="${esc((p.tags||[]).join("، "))}" placeholder="طرود سلعية، زيارة ميدانية"></label>
-      ${imageFieldHtml("image","صورة المنشور",p.image_url||"")}
-      <label class="field">النص البديل للصورة<input name="image_alt" maxlength="160" value="${v("image_alt")}" placeholder="وصف قصير للصورة"></label>
-      <label class="field">رابط صورة جاهز (اختياري)<input name="image_url" dir="ltr" value="${v("image_url")}" placeholder="https://…"></label>
-      <label class="field" style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" name="pinned" style="width:auto" ${p.pinned?"checked":""}> منشور مثبّت</label>
-      <label class="field" style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" name="urgent" style="width:auto" ${p.urgent?"checked":""}> تنبيه عاجل</label>
+  const toggle=(name,icon,label,on)=>`<button type="button" class="composer-toggle ${on?"on":""}" data-toggle="${name}" aria-pressed="${!!on}">${icon}<span>${label}</span></button>
+    <input type="checkbox" name="${name}" ${on?"checked":""} hidden>`;
+  $("#admin-body").innerHTML=`
+  <div class="admin-section-head">
+    <div><h2>${editingId?"تعديل المنشور":"إنشاء منشور"}</h2>
+    <p>اكتب كما في فيسبوك، وشاهد المعاينة الحية قبل النشر.</p></div>
+    <button class="btn ghost" type="button" id="post-cancel">رجوع للمنشورات</button>
+  </div>
+  <div class="composer-layout">
+  <form id="post-form" class="composer panel">
+    <div class="composer-head">
+      <img class="card-avatar" src="${esc(logoSrc())}" alt="">
+      <div class="card-head-text"><strong>${esc(ORG())}</strong>
+        <small id="composer-status-label">${p.status==="published"?"منشور للجمهور":"مسودة"}</small></div>
+      <select name="status" class="status-select" aria-label="حالة المنشور">
+        <option value="published" ${p.status==="published"?"selected":""}>نشر للجمهور</option>
+        <option value="draft" ${p.status!=="published"?"selected":""}>حفظ كمسودة</option>
+      </select>
     </div>
+    <input class="composer-title" name="title" required maxlength="180" value="${v("title")}"
+      placeholder="عنوان المنشور…" aria-label="عنوان المنشور">
+    <textarea class="composer-body" name="body" required placeholder="بمَ تفكر؟ اكتب نص المنشور هنا…" aria-label="نص المنشور">${v("body")}</textarea>
+    <div class="composer-actions" role="group" aria-label="إضافة إلى المنشور">
+      <span class="composer-actions-label">أضف إلى منشورك</span>
+      <button type="button" class="composer-action act-photo" id="composer-photo">${ICON_IMAGE}<span>صورة</span></button>
+      <button type="button" class="composer-action act-video" id="composer-video" aria-expanded="${p.video_url?"true":"false"}">${ICON_VIDEO}<span>فيديو</span></button>
+      ${toggle("pinned",ICON_PIN,"تثبيت",p.pinned)}
+      ${toggle("urgent",ICON_MAIL,"عاجل",p.urgent)}
+    </div>
+    <div class="composer-video" id="composer-video-box" ${p.video_url?"":"hidden"}>
+      <label class="field">رابط الفيديو (يوتيوب أو MP4)
+        <input name="video_url" dir="ltr" maxlength="500" value="${v("video_url")}" placeholder="https://www.youtube.com/watch?v=…"></label>
+      <small>الصق رابط الفيديو وسيظهر داخل المنشور كما في فيسبوك.</small>
+    </div>
+    ${imageFieldHtml("image","صورة المنشور",p.image_url||"")}
+    <div class="composer-options">
+      <label class="field">نوع المنشور<select name="type">${options(TYPES,p.type)}</select></label>
+      <label class="field">الفئة المستهدفة<select name="unit">${options(UNITS,p.unit)}</select></label>
+      <label class="field">الولاية<select name="state">${options(STATES,p.state)}</select></label>
+    </div>
+    <details class="composer-more">
+      <summary>خيارات إضافية</summary>
+      <div class="form-grid">
+        <label class="field full">الملخص (يظهر في البطاقة قبل «قراءة المزيد»)
+          <textarea name="summary" maxlength="400" style="min-height:64px">${v("summary")}</textarea></label>
+        <label class="field">المحلية / المدينة<input name="locality" maxlength="60" value="${v("locality")}"></label>
+        <label class="field">تاريخ الحدث<input name="event_date" type="date" value="${v("event_date")}"></label>
+        <label class="field">مكان / موعد الإعلان (إن وجد)<input name="claim_place" maxlength="120" value="${v("claim_place")}"></label>
+        <label class="field">تاريخ انتهاء الإعلان<input name="claim_deadline" type="date" value="${v("claim_deadline")}"></label>
+        <label class="field full">وسوم (افصل بفاصلة)<input name="tags" value="${esc((p.tags||[]).join("، "))}" placeholder="طرود سلعية، زيارة ميدانية"></label>
+        <label class="field">النص البديل للصورة<input name="image_alt" maxlength="160" value="${v("image_alt")}" placeholder="وصف قصير للصورة"></label>
+        <label class="field">رابط صورة جاهز (بديل عن الرفع)<input name="image_url" dir="ltr" value="${v("image_url")}" placeholder="https://…"></label>
+      </div>
+    </details>
     <div class="notice">قبل النشر: احترام خصوصية المستفيدين والأسر، عدم نشر أرقام هواتف أو بيانات مالية أو طبية حساسة، والتأكد من مواعيد الإعلانات وأماكنها.</div>
-    <p style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn gold" type="submit" id="post-save">${editingId?"حفظ التعديل":"نشر / حفظ"}</button>
-    <button class="btn ghost" type="button" id="post-cancel">إلغاء</button></p>
-    <p id="post-msg" role="status"></p></form>`;
-  bindImageInputs($("#post-form"));
+    <div class="composer-foot">
+      <button class="btn ghost" type="submit" id="post-draft">حفظ مسودة</button>
+      <button class="btn green publish-btn" type="submit" id="post-save">${editingId?"حفظ ونشر التعديل":"نشر الآن"}</button>
+    </div>
+    <p id="post-msg" role="status"></p>
+  </form>
+  <aside class="composer-preview-wrap" aria-label="معاينة حية للمنشور">
+    <h3>معاينة حية</h3>
+    <div id="composer-preview"></div>
+  </aside>
+  </div>`;
+  const form=$("#post-form");
+  bindImageInputs(form);
+  const autoGrow=()=>{ const t=form.body; t.style.height="auto"; t.style.height=Math.max(120,t.scrollHeight)+"px"; };
+  const preview=()=>{
+    const title=form.title.value.trim()||"عنوان المنشور سيظهر هنا";
+    const body=form.body.value.trim()||"نص المنشور سيظهر هنا كما سيراه الجمهور…";
+    const imgSrc=(pendingImages.image&&pendingImages.image.url)||
+      ((pendingImages.image&&pendingImages.image.removed)?"":form.image_url.value.trim());
+    const vid=form.video_url.value.trim();
+    $("#composer-preview").innerHTML=`<article class="card fb-card preview-card">
+      <div class="card-head"><img class="card-avatar" src="${esc(logoSrc())}" alt="">
+        <div class="card-head-text"><strong>${esc(ORG())}</strong>
+        <small>الآن${form.state.value?" · "+esc(form.state.value):""}${form.pinned.checked?" · مثبّت":""}${form.urgent.checked?' · <span class="urgent-text">عاجل</span>':""}</small></div></div>
+      <div class="card-body"><h3>${esc(title)}</h3>
+        <p class="post-text">${esc(body)}</p></div>
+      ${vid?videoEmbedHtml(vid):(imgSrc?`<div class="card-media"><img src="${esc(imgSrc)}" alt=""></div>`:"")}
+      <div class="counts-row"><span class="count-item">${ICON_HEART}<b>0</b> إعجاب</span>
+        <span class="count-item">${ICON_COMMENT}<b>0</b> تعليق</span></div>
+      <div class="card-actions fb-actions">
+        <button type="button" tabindex="-1">${ICON_HEART}<span>إعجاب</span></button>
+        <button type="button" tabindex="-1">${ICON_COMMENT}<span>تعليقات</span></button>
+        <button type="button" tabindex="-1">${ICON_SHARE}<span>مشاركة</span></button>
+      </div></article>`;
+    $("#composer-status-label").textContent=form.status.value==="published"?"منشور للجمهور":"مسودة";
+  };
+  form.addEventListener("input",()=>{ autoGrow(); preview(); });
+  form.addEventListener("change",preview);
+  form.addEventListener("upload-changed",preview);
+  autoGrow(); preview();
+  $("#composer-photo").onclick=()=>{
+    const input=form.querySelector('[data-img-input="image"]');
+    input.scrollIntoView({behavior:"smooth",block:"center"});
+    setTimeout(()=>input.click(),250);
+  };
+  $("#composer-video").onclick=e=>{
+    const box=$("#composer-video-box"); box.hidden=!box.hidden;
+    e.currentTarget.setAttribute("aria-expanded",String(!box.hidden));
+    if(!box.hidden) form.video_url.focus();
+  };
+  form.querySelectorAll("[data-toggle]").forEach(btn=>btn.onclick=()=>{
+    const cb=form[btn.dataset.toggle]; cb.checked=!cb.checked;
+    btn.classList.toggle("on",cb.checked);
+    btn.setAttribute("aria-pressed",String(cb.checked));
+    if(btn.dataset.toggle==="urgent"&&cb.checked){
+      form.type.value="إعلان مهم";
+    }
+    preview();
+  });
   $("#post-cancel").onclick=()=>{editingId=null;adminTab="posts";renderAdmin();};
-  $("#post-form").onsubmit=async e=>{
+  let submitStatus=null;
+  $("#post-draft").onclick=()=>{ submitStatus="draft"; };
+  $("#post-save").onclick=()=>{ submitStatus="published"; };
+  form.onsubmit=async e=>{
     e.preventDefault(); const f=e.target, msg=$("#post-msg");
-    $("#post-save").disabled=true; msg.textContent="جارٍ الحفظ…";
+    const status=submitStatus||f.status.value; submitStatus=null;
+    f.status.value=status;
+    $("#post-save").disabled=true; $("#post-draft").disabled=true;
+    msg.textContent=status==="published"?"جارٍ النشر…":"جارٍ حفظ المسودة…";
     try{
       let imageUrl=f.image_url.value.trim();
-      if(pendingImages.image) imageUrl=await handleImage(pendingImages.image.blob);
+      if(pendingImages.image&&pendingImages.image.removed) imageUrl="";
+      else if(pendingImages.image&&pendingImages.image.blob) imageUrl=await handleImage(pendingImages.image.blob);
       else if(f.image.files[0]) imageUrl=await handleImage(f.image.files[0]);
       const now=new Date().toISOString();
       const data={
         title:f.title.value.trim(), summary:f.summary.value.trim(), body:f.body.value.trim(),
         type:f.type.value, state:f.state.value, locality:f.locality.value.trim(), unit:f.unit.value,
-        event_date:f.event_date.value||null, status:f.status.value,
+        event_date:f.event_date.value||null, status,
         claim_place:f.claim_place.value.trim(), claim_deadline:f.claim_deadline.value||null,
         tags:f.tags.value.split(/[،,]/).map(s=>s.trim()).filter(Boolean),
         image_url:imageUrl, image_alt:f.image_alt.value.trim(),
         pinned:f.pinned.checked, urgent:f.urgent.checked,
         reference:p.reference||null,
         slug:p.slug||slugify(f.title.value), updated_at:now,
-        published_at:p.published_at||(f.status.value==="published"?now:null)
+        published_at:p.published_at||(status==="published"?now:null)
       };
+      const videoUrl=f.video_url.value.trim();
+      if(videoUrl||p.video_url) data.video_url=videoUrl;
       if(SUPABASE_ON){
         if(editingId) await sbFetch("/rest/v1/posts?id=eq."+encodeURIComponent(editingId),{method:"PATCH",token:adminToken,body:JSON.stringify(data),headers:{Prefer:"return=minimal"}});
         else await sbFetch("/rest/v1/posts",{method:"POST",token:adminToken,body:JSON.stringify(data),headers:{Prefer:"return=minimal"}});
@@ -1210,43 +1371,75 @@ function renderAdminForm(){
         else posts.unshift({id:"local-"+Date.now(),...data});
         savePreview();
       }
-      editingId=null; adminTab="posts"; toast("اتحفظ المنشور ✓"); renderAdmin();
-    }catch(err){ msg.textContent="تعذر الحفظ: "+err.message; $("#post-save").disabled=false; }
+      editingId=null; adminTab="posts";
+      toast(status==="published"?"اتنشر المنشور ✓":"اتحفظت المسودة ✓"); renderAdmin();
+    }catch(err){
+      msg.textContent="تعذر الحفظ: "+err.message+
+        (/video_url/.test(err.message)?" — شغّل supabase-setup-complete.sql الأحدث مرة واحدة لإضافة عمود الفيديو.":"");
+      $("#post-save").disabled=false; $("#post-draft").disabled=false;
+    }
   };
 }
 function renderAdminSettings(){
+  clearPendingImages();
   const v=k=>esc(setting(k));
-  $("#admin-body").innerHTML=`<form id="settings-form" class="panel">
-    <h3>إعدادات الموقع ومحتواه</h3>
-    <p style="color:var(--muted)">كل ما هنا يظهر في الواجهة العامة فور الحفظ: الشعار والغلاف، أرقام التواصل، كلمة المدير، الهيكل، الفروع، والإحصائيات المعتمدة.</p>
-    <div class="settings-preview">
-      <div class="page-cover" ${siteSettings.cover_url?`style="background-image:url('${esc(siteSettings.cover_url)}')"`:""}></div>
-      <img class="page-logo" src="${esc(logoSrc())}" alt="الشعار الحالي">
+  $("#admin-body").innerHTML=`
+  <div class="admin-section-head">
+    <div><h2>إعدادات الموقع</h2>
+    <p>كل ما هنا يظهر في الواجهة العامة فور الحفظ.</p></div>
+  </div>
+  <form id="settings-form" class="settings-form">
+    <section class="panel admin-card">
+      <h3>${ICON_IMAGE} الهوية البصرية</h3>
+      <div class="settings-preview">
+        <div class="page-cover" ${siteSettings.cover_url?`style="background-image:url('${esc(siteSettings.cover_url)}')"`:""}></div>
+        <img class="page-logo" src="${esc(logoSrc())}" alt="الشعار الحالي">
+      </div>
+      <div class="form-grid">
+        ${imageFieldHtml("cover","صورة الغلاف",siteSettings.cover_url||"")}
+        ${imageFieldHtml("logo","الشعار",siteSettings.logo_url||"")}
+      </div>
+    </section>
+    <section class="panel admin-card">
+      <h3>${ICON_PHONE} أرقام التواصل</h3>
+      <div class="form-grid">
+        <label class="field">الهاتف الموحد والدعم الفني<input name="contact_phone" dir="ltr" maxlength="25" value="${v("contact_phone")}" placeholder="0123456789"></label>
+        <label class="field">واتساب الرسمي<input name="whatsapp" dir="ltr" maxlength="25" value="${v("whatsapp")}" placeholder="249123456789"></label>
+        <label class="field">البريد الإلكتروني<input name="contact_email" type="email" dir="ltr" maxlength="120" value="${v("contact_email")}"></label>
+        <label class="field">ساعات العمل<input name="working_hours" maxlength="120" value="${v("working_hours")}"></label>
+        <label class="field full">رابط صفحة فيسبوك الرسمية<input name="facebook_url" dir="ltr" maxlength="300" value="${v("facebook_url")}" placeholder="https://www.facebook.com/…"></label>
+      </div>
+    </section>
+    <section class="panel admin-card">
+      <h3>${ICON_DOC} الإحصائيات المعتمدة</h3>
+      <div class="form-grid">
+        <label class="field">عدد المستفيدين المعتمد<input name="stat_beneficiaries" maxlength="40" value="${v("stat_beneficiaries")}" placeholder="مثال: +12,000"></label>
+        <label class="field">عدد الفروع المعتمد<input name="stat_branches" maxlength="40" value="${v("stat_branches")}" placeholder="اتركه فارغاً ليُحسب من قائمة الفروع"></label>
+      </div>
+    </section>
+    <section class="panel admin-card">
+      <h3>${ICON_EDIT} المحتوى التعريفي</h3>
+      <div class="form-grid">
+        <label class="field full">كلمة مدير الإدارة<textarea name="director_word" maxlength="3000">${v("director_word")}</textarea></label>
+        <label class="field full">الهيكل التنظيمي (سطر لكل إدارة/قسم)<textarea name="org_structure" maxlength="3000">${v("org_structure")}</textarea></label>
+        <label class="field full">الفروع والمجمعات (سطر لكل موقع: الاسم|الولاية|العنوان|الهاتف)<textarea name="branches_text" maxlength="8000" style="min-height:170px">${v("branches_text")}</textarea></label>
+      </div>
+    </section>
+    <div class="settings-savebar">
+      <p id="settings-msg" role="status"></p>
+      <button class="btn gold publish-btn" type="submit" id="settings-save">حفظ الإعدادات</button>
     </div>
-    <div class="form-grid">
-      ${imageFieldHtml("cover","صورة الغلاف الجديدة",siteSettings.cover_url||"")}
-      ${imageFieldHtml("logo","الشعار الجديد",siteSettings.logo_url||"")}
-      <label class="field">الهاتف الموحد والدعم الفني<input name="contact_phone" dir="ltr" maxlength="25" value="${v("contact_phone")}" placeholder="0123456789"></label>
-      <label class="field">واتساب الرسمي<input name="whatsapp" dir="ltr" maxlength="25" value="${v("whatsapp")}" placeholder="249123456789"></label>
-      <label class="field">البريد الإلكتروني<input name="contact_email" type="email" dir="ltr" maxlength="120" value="${v("contact_email")}"></label>
-      <label class="field">ساعات العمل<input name="working_hours" maxlength="120" value="${v("working_hours")}"></label>
-      <label class="field full">رابط صفحة فيسبوك الرسمية<input name="facebook_url" dir="ltr" maxlength="300" value="${v("facebook_url")}" placeholder="https://www.facebook.com/…"></label>
-      <label class="field">إحصائية: عدد المستفيدين المعتمد<input name="stat_beneficiaries" maxlength="40" value="${v("stat_beneficiaries")}" placeholder="مثال: +12,000"></label>
-      <label class="field">إحصائية: عدد الفروع المعتمد<input name="stat_branches" maxlength="40" value="${v("stat_branches")}" placeholder="اتركه فارغاً ليُحسب من قائمة الفروع"></label>
-      <label class="field full">كلمة مدير الإدارة<textarea name="director_word" maxlength="3000">${v("director_word")}</textarea></label>
-      <label class="field full">الهيكل التنظيمي (سطر لكل إدارة/قسم)<textarea name="org_structure" maxlength="3000">${v("org_structure")}</textarea></label>
-      <label class="field full">الفروع والمجمعات (سطر لكل موقع: الاسم|الولاية|العنوان|الهاتف)<textarea name="branches_text" maxlength="8000" style="min-height:170px">${v("branches_text")}</textarea></label>
-    </div>
-    <p><button class="btn gold" type="submit" id="settings-save">حفظ الإعدادات</button></p>
-    <p id="settings-msg" role="status"></p></form>`;
+  </form>`;
   bindImageInputs($("#settings-form"));
   $("#settings-form").onsubmit=async e=>{
     e.preventDefault(); const f=e.target, msg=$("#settings-msg");
     $("#settings-save").disabled=true; msg.textContent="جارٍ الحفظ…";
     try{
-      if(pendingImages.cover) siteSettings.cover_url=await handleImage(pendingImages.cover.blob,"site");
+      if(pendingImages.cover&&pendingImages.cover.removed) siteSettings.cover_url="";
+      else if(pendingImages.cover&&pendingImages.cover.blob) siteSettings.cover_url=await handleImage(pendingImages.cover.blob,"site");
       else if(f.cover.files[0]) siteSettings.cover_url=await handleImage(f.cover.files[0],"site");
-      if(pendingImages.logo) siteSettings.logo_url=await handleImage(pendingImages.logo.blob,"site");
+      if(pendingImages.logo&&pendingImages.logo.removed) siteSettings.logo_url="";
+      else if(pendingImages.logo&&pendingImages.logo.blob) siteSettings.logo_url=await handleImage(pendingImages.logo.blob,"site");
       else if(f.logo.files[0]) siteSettings.logo_url=await handleImage(f.logo.files[0],"site");
       ["contact_phone","whatsapp","contact_email","working_hours","facebook_url",
        "stat_beneficiaries","stat_branches","director_word","org_structure","branches_text"]
@@ -1306,46 +1499,119 @@ async function handleImage(fileOrBlob, folder="posts"){
   if(!res.ok) throw new Error("رفع الصورة فشل ("+res.status+")");
   return CFG.SUPABASE_URL.replace(/\/$/,"")+"/storage/v1/object/public/press-media/"+path;
 }
+function clearPendingImages(){
+  Object.values(pendingImages).forEach(x=>{ if(x&&x.url) URL.revokeObjectURL(x.url); });
+  Object.keys(pendingImages).forEach(k=>delete pendingImages[k]);
+}
 function imageFieldHtml(name,label,currentUrl){
-  return `<label class="field">${label}<input name="${name}" type="file" accept="image/*" data-img-input="${name}"></label>
-  <div class="img-tools" data-img-tools="${name}">
-    ${currentUrl?`<img class="img-preview" src="${esc(currentUrl)}" alt="الصورة الحالية">`:""}
-    <div class="img-meta" data-img-meta></div>
-    <button type="button" class="btn ghost small" data-img-edit="${name}" ${currentUrl?"":"hidden"}>تعديل الصورة (قص/تدوير)</button>
+  const has=!!currentUrl;
+  return `<div class="field upload-field" data-upload-field="${name}">
+    <span class="field-label">${label}</span>
+    <div class="upload-box ${has?"has-file":""}" data-upload-box="${name}" tabindex="0" role="button"
+      aria-label="${label}: اضغط لاختيار صورة">
+      <input name="${name}" type="file" accept="image/*" data-img-input="${name}" class="upload-input" tabindex="-1" aria-hidden="true">
+      <div class="upload-empty" ${has?"hidden":""}>
+        <span class="upload-icon">${ICON_IMAGE}</span>
+        <strong>اضغط لاختيار صورة</strong>
+        <small>أو اسحبها وأفلتها هنا · تُضغط تلقائياً مع حفظ الجودة</small>
+      </div>
+      <div class="upload-filled" ${has?"":"hidden"}>
+        <img class="upload-thumb img-preview" src="${esc(currentUrl||"")}" alt="معاينة الصورة">
+        <div class="upload-info">
+          <strong class="upload-name" data-upload-name>${has?"الصورة الحالية":""}</strong>
+          <small class="img-meta" data-img-meta></small>
+          <div class="upload-actions">
+            <button type="button" class="btn ghost small" data-upload-change>${ICON_IMAGE} تغيير</button>
+            <button type="button" class="btn ghost small" data-img-edit="${name}">${ICON_EDIT} قص وتدوير</button>
+            <button type="button" class="btn danger small" data-upload-remove="${name}">${ICON_TRASH} إزالة</button>
+          </div>
+        </div>
+      </div>
+    </div>
   </div>`;
+}
+function setUploadPreview(name,root,src,metaText,fileName){
+  const field=root.querySelector(`[data-upload-field="${name}"]`);
+  if(!field) return;
+  const box=field.querySelector(".upload-box");
+  const empty=field.querySelector(".upload-empty"), filled=field.querySelector(".upload-filled");
+  const img=field.querySelector(".upload-thumb"), meta=field.querySelector("[data-img-meta]");
+  const nameEl=field.querySelector("[data-upload-name]");
+  if(src){
+    img.src=src; empty.hidden=true; filled.hidden=false; box.classList.add("has-file");
+    if(fileName) nameEl.textContent=fileName;
+    if(metaText!==undefined) meta.textContent=metaText;
+  }else{
+    img.removeAttribute("src"); empty.hidden=false; filled.hidden=true; box.classList.remove("has-file");
+    nameEl.textContent=""; meta.textContent="";
+  }
+  root.dispatchEvent(new CustomEvent("upload-changed",{detail:{name}}));
 }
 function bindImageInputs(root=document){
   root.querySelectorAll("[data-img-input]").forEach(input=>{
     if(input._bound) return; input._bound=true;
-    input.addEventListener("change",async()=>{
-      const file=input.files[0]; if(!file) return;
-      const name=input.dataset.imgInput;
-      const tools=root.querySelector(`[data-img-tools="${name}"]`);
-      const meta=tools?tools.querySelector("[data-img-meta]"):null;
-      if(meta) meta.textContent="جارٍ معالجة الصورة تلقائياً…";
+    const name=input.dataset.imgInput;
+    const field=root.querySelector(`[data-upload-field="${name}"]`);
+    const box=field?field.querySelector(".upload-box"):null;
+    const handleFile=async file=>{
+      if(!file) return;
+      if(!file.type.startsWith("image/")){ toast("اختر ملف صورة"); return; }
+      setUploadPreview(name,root,URL.createObjectURL(file),"جارٍ معالجة الصورة تلقائياً…",file.name);
       try{
         const blob=await processImageBlob(file);
         if(pendingImages[name]&&pendingImages[name].url) URL.revokeObjectURL(pendingImages[name].url);
-        pendingImages[name]={blob,url:URL.createObjectURL(blob),before:file.size,after:blob.size};
-        if(tools){
-          let img=tools.querySelector(".img-preview");
-          if(!img){ img=document.createElement("img"); img.className="img-preview"; img.alt="معاينة الصورة"; tools.prepend(img); }
-          img.src=pendingImages[name].url;
-          const editBtn=tools.querySelector("[data-img-edit]"); if(editBtn) editBtn.hidden=false;
+        pendingImages[name]={blob,url:URL.createObjectURL(blob),before:file.size,after:blob.size,fileName:file.name};
+        setUploadPreview(name,root,pendingImages[name].url,
+          `الحجم قبل: ${fmtBytes(file.size)} ← بعد المعالجة: ${fmtBytes(blob.size)} · الجودة محفوظة`,file.name);
+      }catch(e){
+        setUploadPreview(name,root,"","","");
+        toast("تعذرت معالجة الصورة؛ جرّب صورة أخرى");
+      }
+    };
+    input.addEventListener("change",()=>handleFile(input.files[0]));
+    if(box){
+      box.addEventListener("click",e=>{
+        if(e.target.closest("[data-img-edit],[data-upload-remove]")) return;
+        input.click();
+      });
+      box.addEventListener("keydown",e=>{
+        if(e.key==="Enter"||e.key===" "){ e.preventDefault(); input.click(); }
+      });
+      ["dragenter","dragover"].forEach(ev=>box.addEventListener(ev,e=>{
+        e.preventDefault(); box.classList.add("drag-over");
+      }));
+      ["dragleave","drop"].forEach(ev=>box.addEventListener(ev,e=>{
+        e.preventDefault(); box.classList.remove("drag-over");
+      }));
+      box.addEventListener("drop",e=>{
+        const file=e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0];
+        if(file){
+          try{ const dt=new DataTransfer(); dt.items.add(file); input.files=dt.files; }catch(err){}
+          handleFile(file);
         }
-        if(meta) meta.textContent=`الحجم قبل: ${fmtBytes(file.size)} ← بعد المعالجة: ${fmtBytes(blob.size)} (جودة محفوظة)`;
-      }catch(e){ if(meta) meta.textContent="تعذرت معالجة الصورة؛ جرّب صورة أخرى."; }
-    });
+      });
+      const removeBtn=box.querySelector("[data-upload-remove]");
+      if(removeBtn) removeBtn.addEventListener("click",e=>{
+        e.stopPropagation();
+        if(pendingImages[name]&&pendingImages[name].url) URL.revokeObjectURL(pendingImages[name].url);
+        pendingImages[name]={removed:true};
+        input.value="";
+        const urlField=root.querySelector('[name="image_url"]');
+        if(name==="image"&&urlField) urlField.value="";
+        setUploadPreview(name,root,"","","");
+        toast("اتشالت الصورة");
+      });
+    }
   });
   root.querySelectorAll("[data-img-edit]").forEach(btn=>{
     if(btn._bound) return; btn._bound=true;
-    btn.onclick=()=>openImageEditor(btn.dataset.imgEdit,root);
+    btn.addEventListener("click",e=>{ e.stopPropagation(); openImageEditor(btn.dataset.imgEdit,root); });
   });
 }
 function openImageEditor(name,root=document){
-  const tools=root.querySelector(`[data-img-tools="${name}"]`);
+  const tools=root.querySelector(`[data-upload-field="${name}"]`);
   const current=pendingImages[name];
-  const src=current?current.url:(tools&&tools.querySelector(".img-preview")?tools.querySelector(".img-preview").src:"");
+  const src=(current&&current.url)?current.url:(tools&&tools.querySelector(".upload-thumb")?tools.querySelector(".upload-thumb").src:"");
   if(!src){ toast("اختر صورة أولاً"); return; }
   document.querySelectorAll(".img-editor-overlay").forEach(x=>x.remove());
   const overlay=document.createElement("div");
@@ -1423,14 +1689,9 @@ function openImageEditor(name,root=document){
       if(pendingImages[name]&&pendingImages[name].url) URL.revokeObjectURL(pendingImages[name].url);
       pendingImages[name]={blob,url:URL.createObjectURL(blob),
         before:current?current.before:blob.size,after:blob.size};
-      if(tools){
-        let prev=tools.querySelector(".img-preview");
-        if(!prev){ prev=document.createElement("img"); prev.className="img-preview"; tools.prepend(prev); }
-        prev.src=pendingImages[name].url;
-        const meta=tools.querySelector("[data-img-meta]");
-        if(meta) meta.textContent=`بعد التعديل والمعالجة: ${fmtBytes(blob.size)}`;
-        const editBtn=tools.querySelector("[data-img-edit]"); if(editBtn) editBtn.hidden=false;
-      }
+      setUploadPreview(name,root,pendingImages[name].url,
+        `بعد القص والمعالجة: ${fmtBytes(blob.size)} · الجودة محفوظة`,
+        (current&&current.fileName)||"الصورة المعدّلة");
       overlay.remove(); toast("اتعدلت الصورة ✓");
     }catch(e){ msg.textContent="تعذر تعديل الصورة (قد تكون من مصدر خارجي يمنع التحرير). ارفعها من جهازك لتعديلها."; }
   };
@@ -1440,13 +1701,14 @@ async function renderAdminInquiries(){
   $("#admin-body").innerHTML=loadingHtml("جاري تحميل الشكاوى والمقترحات…");
   try{ await loadInquiries(); }catch(e){ $("#admin-body").innerHTML=`<div class="empty">تعذر تحميل الشكاوى والمقترحات.</div>`; return; }
   const statusAr={new:"جديد",read:"مقروء",replied:"تم الرد",archived:"مؤرشف"};
-  $("#admin-body").innerHTML=inquiries.length?`<div class="admin-list">${inquiries.map(q=>`
+  $("#admin-body").innerHTML=`<div class="admin-section-head"><div><h2>الشكاوى والمقترحات</h2><p>${inquiries.length} رسالة واردة من الجمهور</p></div></div>`+
+    (inquiries.length?`<div class="admin-list">${inquiries.map(q=>`
     <div class="admin-row"><div class="grow"><strong>${esc(q.name)}</strong> · ${esc(q.topic||"")}
     <small>${fmtDateTime(q.created_at)}${q.phone?" · <bdi>"+esc(q.phone)+"</bdi>":""}${q.reference?" · <bdi>"+esc(q.reference)+"</bdi>":""} · ${statusAr[q.status]||esc(q.status)}</small>
     <div class="inquiry-body">${esc(q.message)}</div></div>
     <select data-inq="${esc(q.id)}" aria-label="حالة الرسالة">${Object.entries(statusAr).map(([k,v])=>`<option value="${k}" ${q.status===k?"selected":""}>${v}</option>`).join("")}</select>
     </div>`).join("")}</div>`
-    :`<div class="empty">لا رسائل بعد. جرّب إرسال رسالة من صفحة «تواصل معنا».</div>`;
+    :`<div class="empty">لا رسائل بعد. جرّب إرسال رسالة من صفحة «تواصل معنا».</div>`);
   document.querySelectorAll("[data-inq]").forEach(sel=>sel.onchange=async()=>{
     const q=inquiries.find(x=>String(x.id)===sel.dataset.inq); if(!q) return;
     try{
@@ -1467,13 +1729,14 @@ async function renderAdminComments(){
     else adminComments=await sbFetch("/rest/v1/post_comments?select=*&order=created_at.desc",{token:adminToken})||[];
   }catch(e){ $("#admin-body").innerHTML=`<div class="empty">تعذر تحميل التعليقات. تأكد من تشغيل supabase-setup-complete.sql الأحدث مرة واحدة.</div>`; return; }
   const titleOf=id=>{ const p=posts.find(x=>String(x.id)===String(id)); return p?p.title:"منشور محذوف"; };
-  $("#admin-body").innerHTML=adminComments.length?`<div class="admin-list">${adminComments.map(c=>`
+  $("#admin-body").innerHTML=`<div class="admin-section-head"><div><h2>تعليقات المنشورات</h2><p>${adminComments.length} تعليقاً · الإخفاء والحذف من هنا</p></div></div>`+
+    (adminComments.length?`<div class="admin-list">${adminComments.map(c=>`
     <div class="admin-row"><div class="grow"><strong>${esc(c.name)}</strong>
     <small>${fmtDateTime(c.created_at)} · على: ${esc(titleOf(c.post_id))} · ${c.status==="hidden"?"مخفي":"ظاهر"}</small>
     <div class="inquiry-body">${esc(c.body)}</div></div>
     <button class="btn ghost small" data-comment-toggle="${esc(c.id)}" type="button">${c.status==="hidden"?"إظهار":"إخفاء"}</button>
     <button class="btn danger small" data-comment-del="${esc(c.id)}" type="button">حذف</button></div>`).join("")}</div>`
-    :`<div class="empty">لا تعليقات بعد.</div>`;
+    :`<div class="empty">لا تعليقات بعد.</div>`);
   const savePreviewComments=()=>localStorage.setItem("spp_comments",JSON.stringify(adminComments));
   document.querySelectorAll("[data-comment-toggle]").forEach(b=>b.onclick=async()=>{
     const c=adminComments.find(x=>String(x.id)===b.dataset.commentToggle); if(!c) return;
@@ -1507,6 +1770,8 @@ async function renderAdminBeneficiaries(){
   catch(e){ $("#admin-body").innerHTML=`<div class="empty">تعذر تحميل المستفيدين. تأكد من تشغيل supabase-setup-complete.sql الأحدث مرة واحدة.</div>`; return; }
   const statusAr={pending:"بانتظار الموافقة",new:"بانتظار الموافقة",reviewing:"قيد المراجعة",approved:"مقبول",rejected:"مرفوض",archived:"مؤرشف"};
   $("#admin-body").innerHTML=`
+    <div class="admin-section-head"><div><h2>المستفيدون المسجلون</h2>
+    <p>القبول يدوي: راجع الطلب ثم اضغط قبول أو رفض.</p></div></div>
     <div class="admin-tools">
       <input id="ben-q" type="search" placeholder="ابحث بالاسم أو الهاتف أو الرقم المرجعي أو الولاية…" aria-label="بحث المستفيدين">
       <select id="ben-status-filter" aria-label="تصفية بالحالة"><option value="">كل الحالات</option>${Object.entries(statusAr).map(([k,v])=>`<option value="${k}">${v}</option>`).join("")}</select>
