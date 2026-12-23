@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>المكتب الصحفي للشرطة | الأخبار والإعلانات الرسمية</title>
+<meta name="description" content="المنصة الرسمية لأخبار وإعلانات المكتب الصحفي للشرطة: ضبطيات، بيانات، خدمات، أرقام طوارئ واستعلامات الجمهور.">
+<!-- وسوم مشاركة افتراضية. ملحوظة: بطاقة مشاركة خاصة بكل منشور (Open Graph)
+     تحتاج دالة حافة (Edge Function) تحقن الوسوم في HTML قبل الإرسال،
+     لأن زواحف واتساب/فيسبوك لا تنفذ JavaScript. انظر README. -->
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ar_SD">
+<meta property="og:site_name" content="المكتب الصحفي للشرطة">
+<meta property="og:title" content="المكتب الصحفي للشرطة">
+<meta property="og:description" content="أخبار وإعلانات وخدمات المكتب الصحفي للشرطة في مكان واحد قابل للبحث والفلترة.">
+<meta property="og:image" content="logo.svg">
+<meta name="theme-color" content="#0a2a5e">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip-link" href="#main">تخطَّ إلى المحتوى</a>
+
+<div id="preview-banner" class="preview-banner" hidden>
+  وضع المعاينة: البيانات تجريبية ومحلية في متصفحك فقط، ولا تُطلق المنصة هكذا.
+  هيّئ Supabase في <bdi>config.js</bdi> للتشغيل الحقيقي.
+</div>
+
+<header class="topbar">
+  <div class="wrap topbar-in">
+    <a class="brand" href="#/" aria-label="الصفحة الرئيسية">
+      <img id="brand-logo" src="logo.svg" alt="شعار المنصة المؤقت" width="46" height="46">
+      <span class="brand-text">
+        <strong id="brand-name">المكتب الصحفي للشرطة</strong>
+        <small id="brand-sub">الإدارة العامة للإعلام والعلاقات العامة</small>
+      </span>
+    </a>
+    <nav class="topnav" aria-label="التنقل الرئيسي">
+      <a href="#/" data-nav="home">الأخبار</a>
+      <a href="#/services" data-nav="services">الخدمات</a>
+      <a href="#/inquiry" data-nav="inquiry">استعلام</a>
+      <a href="#/about" data-nav="about">تحقق منا</a>
+    </nav>
+    <div class="top-actions">
+      <button id="btn-search" class="icon-btn" type="button" aria-label="بحث">⌕</button>
+      <button id="btn-data" class="icon-btn" type="button" aria-label="وضع توفير البيانات" aria-pressed="false" title="توفير البيانات: إخفاء الصور">◐</button>
+      <button id="btn-theme" class="icon-btn" type="button" aria-label="الوضع الليلي" aria-pressed="false">☾</button>
+    </div>
+  </div>
+  <div class="trustbar">
+    <div class="wrap trust-in">
+      <span class="trust-emergency">للطوارئ اتصل <a id="emergency-link" href="tel:999"><bdi id="emergency-num">999</bdi></a></span>
+      <span class="trust-note">منصة إخبارية رسمية — تحقق من الحسابات الرسمية قبل مشاركة أي خبر</span>
+      <a class="trust-fb" id="trust-fb" href="https://www.facebook.com/s.policepressoffice" target="_blank" rel="noopener">صفحتنا في فيسبوك ↗</a>
+    </div>
+  </div>
+</header>
+
+<div id="urgent-bar" class="urgent-bar" hidden></div>
+
+<main id="main" class="wrap" tabindex="-1"></main>
+
+<footer class="footer">
+  <div class="wrap footer-in">
+    <div>
+      <strong>المكتب الصحفي للشرطة</strong>
+      <p>أخبار وإعلانات وخدمات رسمية في أرشيف واحد قابل للبحث. التعليقات والنقاش في صفحتنا على فيسبوك.</p>
+    </div>
+    <nav aria-label="روابط التذييل">
+      <a href="#/services">الخدمات وأرقام الطوارئ</a>
+      <a href="#/inquiry">إرسال استعلام</a>
+      <a href="#/about">التحقق وسياسة النشر</a>
+      <a href="#/admin">دخول الأدمن</a>
+    </nav>
+    <p class="footer-note" id="footer-note"></p>
+  </div>
+</footer>
+
+<nav class="bottomnav" aria-label="التنقل السفلي">
+  <a href="#/" data-nav="home"><span aria-hidden="true">▦</span>الأخبار</a>
+  <a href="#/services" data-nav="services"><span aria-hidden="true">☰</span>الخدمات</a>
+  <a href="#/inquiry" data-nav="inquiry"><span aria-hidden="true">✉</span>استعلام</a>
+  <a href="#/about" data-nav="about"><span aria-hidden="true">✓</span>تحقق</a>
+</nav>
+
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+<script src="config.js"></script>
+<script src="script.js"></script>
+</body>
+</html>
