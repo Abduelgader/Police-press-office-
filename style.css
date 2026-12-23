@@ -1,30 +1,31 @@
-/* منصة المكتب الصحفي للشرطة – هوية أصلية: أبيض + أزرق شرطة،
-   والأحمر (من نقطتي الشعار) لون كاسر مميز. خلفية بلمسة خفيفة: دروع وموجات بث بـSVG مضمّن.
+/* الإدارة العامة لخدمات المتقاعدين وأسر الشهداء – هوية من الشعار ومعايير التصميم:
+   أبيض + أزرق داكن شرطي + ذهبي، ولمسة خضراء من الشعار لأزرار التسجيل والخدمات.
+   خلفية بلمسة خفيفة بـSVG مضمّن، بلا صور خارجية.
    تنسيق الكمبيوتر والهاتف منفصلان: القواعد العامة أولاً، ثم قسم الهاتف وحده
    في آخر الملف، فتعديل أحدهما لا يكسر الآخر. */
 *{box-sizing:border-box}
 :root{
-  --navy:#174a8b; --blue:#1b5fb4; --blue-2:#1b5fb4; --gold:#c8102e; --gold-2:#e0344a;
+  --navy:#0a2a5e; --blue:#1450a0; --blue-2:#1450a0; --gold:#b98f1f; --gold-2:#d9ae3c; --green:#1e7a34; --green-2:#27a047;
   --bg:#fbfaf7; --surface:#ffffff; --surface-2:#f4f6f9; --text:#1d2b3a; --muted:#5d6b7a;
   --border:#dde4ec; --danger:#b3261e; --ok:#146c2e; --radius:16px;
   --shadow:0 2px 12px rgba(23,74,139,.08);
   --shadow-hover:0 10px 28px rgba(23,74,139,.15);
   --ease:cubic-bezier(.22,.8,.32,1);
-  --pattern:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140' viewBox='0 0 140 140'%3E%3Cg fill='none' stroke='%231b5fb4' stroke-opacity='.055' stroke-width='1.6'%3E%3Cpath d='M70 20 L98 31 V60 C98 82 86 96 70 103 C54 96 42 82 42 60 V31 Z'/%3E%3Cpath d='M49 53 a28 28 0 0 1 42 0'/%3E%3Cpath d='M58 61 a15 15 0 0 1 24 0'/%3E%3Ccircle cx='70' cy='69' r='2.8'/%3E%3C/g%3E%3Cg fill='none' stroke='%23c8102e' stroke-opacity='.05' stroke-width='1.4'%3E%3Ccircle cx='8' cy='128' r='20'/%3E%3Ccircle cx='132' cy='10' r='16'/%3E%3C/g%3E%3C/svg%3E");
+  --pattern:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140' viewBox='0 0 140 140'%3E%3Cg fill='none' stroke='%231450a0' stroke-opacity='.055' stroke-width='1.6'%3E%3Cpath d='M70 20 L98 31 V60 C98 82 86 96 70 103 C54 96 42 82 42 60 V31 Z'/%3E%3Cpath d='M49 53 a28 28 0 0 1 42 0'/%3E%3Cpath d='M58 61 a15 15 0 0 1 24 0'/%3E%3Ccircle cx='70' cy='69' r='2.8'/%3E%3C/g%3E%3Cg fill='none' stroke='%23b98f1f' stroke-opacity='.07' stroke-width='1.4'%3E%3Ccircle cx='8' cy='128' r='20'/%3E%3Ccircle cx='132' cy='10' r='16'/%3E%3C/g%3E%3C/svg%3E");
 }
 html[data-theme="dark"]{
-  --bg:#171512; --surface:#221f19; --surface-2:#2a261e; --text:#f0ead9; --muted:#b3a98f;
-  --border:#3d372a; --blue:#6aa6e8; --blue-2:#8db8f2; --navy:#8db8f2;
+  --bg:#060d1a; --surface:#0c1830; --surface-2:#0a1428; --text:#eef2f8; --muted:#a9bcd6;
+  --border:#1d2f4f; --blue:#6aa6e8; --blue-2:#8db8f2; --navy:#8db8f2;
   --shadow:0 2px 12px rgba(0,0,0,.4); --shadow-hover:0 10px 28px rgba(0,0,0,.55);
   --pattern:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140' viewBox='0 0 140 140'%3E%3Cg fill='none' stroke='%23d9ae3c' stroke-opacity='.045' stroke-width='1.6'%3E%3Cpath d='M70 20 L98 31 V60 C98 82 86 96 70 103 C54 96 42 82 42 60 V31 Z'/%3E%3Cpath d='M49 53 a28 28 0 0 1 42 0'/%3E%3Cpath d='M58 61 a15 15 0 0 1 24 0'/%3E%3Ccircle cx='70' cy='69' r='2.8'/%3E%3C/g%3E%3C/svg%3E");
 }
 html{scroll-behavior:smooth}
 body{
-  margin:0; color:var(--text); line-height:1.75; font-size:16px;
+  margin:0; color:var(--text); line-height:1.75; font-size:1.0625rem;
   font-family:"Segoe UI",Tahoma,"Noto Kufi Arabic","Geeza Pro",system-ui,sans-serif;
   background:
-    radial-gradient(900px 420px at 85% -120px, rgba(27,95,180,.10), transparent 65%),
-    radial-gradient(700px 380px at 8% 0, rgba(200,16,46,.06), transparent 60%),
+    radial-gradient(900px 420px at 85% -120px, rgba(20,80,160,.10), transparent 65%),
+    radial-gradient(700px 380px at 8% 0, rgba(30,122,52,.07), transparent 60%),
     var(--bg) var(--pattern);
   background-attachment:fixed;
 }
@@ -89,8 +90,8 @@ main{padding-block:22px 40px}
 .page-cover{
   height:150px;background-size:cover;background-position:center;
   background:
-    radial-gradient(220px 90px at 80% 0, rgba(224,52,74,.45), transparent 70%),
-    linear-gradient(120deg,#2a6fc2,var(--blue) 55%,#174a8b);
+    radial-gradient(220px 90px at 80% 0, rgba(217,174,60,.5), transparent 70%),
+    linear-gradient(120deg,#1e7a34,var(--blue) 55%,#0a2a5e);
 }
 .page-logo{
   width:104px;height:104px;margin:-52px auto 4px;position:relative;z-index:1;display:block;border-radius:50%;
@@ -200,7 +201,7 @@ html[data-theme="dark"] .card-head-text strong{color:var(--text)}
 .card h3 a{color:var(--text);text-decoration:none;transition:color .25s var(--ease)}
 .card h3 a:hover{color:var(--blue-2)}
 .card .summary{margin:0;color:var(--muted);font-size:.96rem;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-.card-media{display:block;background:linear-gradient(135deg,#2a6fc2,var(--blue));overflow:hidden}
+.card-media{display:block;background:linear-gradient(135deg,#1450a0,#0a2a5e);overflow:hidden}
 .card-media img{width:100%;max-height:420px;object-fit:cover;display:block;transition:transform .5s var(--ease)}
 .card:hover .card-media img{transform:scale(1.03)}
 body.data-saver .card-media,body.data-saver .post-media{display:none}
@@ -275,7 +276,7 @@ ol.steps li{margin-bottom:8px}
 .inquiry-body{white-space:pre-wrap;background:var(--surface-2);border-radius:10px;padding:10px 12px;margin-top:8px;width:100%}
 
 /* ---------- التذييل والتنقل السفلي ---------- */
-.footer{background:linear-gradient(160deg,#174a8b,#1b5fb4);color:#dceaff;margin-top:34px;border-top:3px solid var(--gold-2)}
+.footer{background:linear-gradient(160deg,#0a2a5e,#1450a0);color:#dceaff;margin-top:34px;border-top:3px solid var(--gold-2)}
 html[data-theme="dark"] .footer{background:linear-gradient(160deg,#1a1712,#221f19);color:var(--muted)}
 .footer-in{display:grid;grid-template-columns:2fr 1fr;gap:18px;padding-block:26px}
 .footer nav{display:flex;flex-direction:column;gap:6px}
@@ -448,3 +449,82 @@ html[data-theme="dark"] .filter-panel-head strong{color:var(--text)}
 .pass-toggle{display:inline-flex;align-items:center;justify-content:center;color:var(--muted)}
 .pass-toggle .ic{width:20px;height:20px}
 .pass-toggle:hover{color:var(--blue-2)}
+
+/* ---------- هوية الإدارة: أزرار خضراء، شريط عاجل، وصول سريع، إحصائيات ---------- */
+.btn.green{background:linear-gradient(120deg,var(--green),var(--green-2));border-color:var(--green);color:#fff;font-weight:800}
+.btn.green:hover{background:var(--green-2);box-shadow:0 8px 20px rgba(30,122,52,.32)}
+.btn.gold{color:#3a2c05}
+.hero-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.page-reg{display:flex;margin:14px 18px 0}
+.trust-reg{
+  background:var(--green);color:#fff;font-weight:800;text-decoration:none;
+  border-radius:999px;padding:4px 16px;transition:transform .25s var(--ease),background .25s var(--ease);
+}
+.trust-reg:hover{background:var(--green-2);transform:translateY(-1px)}
+.ticker{
+  display:flex;align-items:center;gap:12px;background:var(--navy);color:#fff;
+  border-radius:14px;padding:9px 14px;margin-bottom:16px;overflow:hidden;
+  border-inline-start:5px solid var(--gold-2);box-shadow:var(--shadow);
+}
+html[data-theme="dark"] .ticker{background:#0c1830;border:1px solid var(--border);border-inline-start:5px solid var(--gold-2)}
+.ticker-tag{background:var(--danger);color:#fff;font-weight:900;border-radius:8px;padding:2px 12px;flex:0 0 auto;animation:pulse 1.6s ease-in-out infinite}
+.ticker-items{display:flex;gap:14px;overflow-x:auto;scrollbar-width:none;white-space:nowrap;padding-bottom:2px}
+.ticker-items a{color:#fff;text-decoration:none;font-weight:600}
+.ticker-items a:hover{color:var(--gold-2)}
+.ticker-sep{color:var(--gold-2)}
+.quick-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.quick-card{
+  display:flex;flex-direction:column;gap:3px;background:var(--surface);
+  border:1.5px solid var(--border);border-top:4px solid var(--blue);
+  border-radius:16px;padding:16px;text-decoration:none;color:var(--text);
+  box-shadow:var(--shadow);transition:transform .3s var(--ease),box-shadow .3s var(--ease),border-color .3s var(--ease);
+}
+.quick-card strong{color:var(--navy);font-size:1.05rem}
+html[data-theme="dark"] .quick-card strong{color:var(--text)}
+.quick-card span{color:var(--muted);font-size:.92rem}
+.quick-card:hover{transform:translateY(-3px);box-shadow:var(--shadow-hover);border-color:var(--gold-2)}
+.quick-card.green{border-top-color:var(--green);background:linear-gradient(160deg,var(--surface),rgba(30,122,52,.08))}
+.stats-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.stat{
+  background:var(--surface);border:1px solid var(--border);border-radius:16px;
+  padding:16px 12px;text-align:center;box-shadow:var(--shadow);
+  transition:transform .3s var(--ease),box-shadow .3s var(--ease);
+}
+.stat:hover{transform:translateY(-3px);box-shadow:var(--shadow-hover)}
+.stat b{display:block;font-size:1.7rem;color:var(--blue-2);line-height:1.25}
+.stat span{color:var(--muted);font-size:.9rem}
+.badge.live{background:rgba(30,122,52,.12);color:var(--green);border-color:rgba(30,122,52,.4);font-weight:800}
+html[data-theme="dark"] .badge.live{color:#7fd79a}
+.badge.ended{background:transparent;color:var(--muted);border-style:dashed}
+.service-cat{border-top:4px solid var(--blue)}
+.service-cat:nth-child(2){border-top-color:var(--gold-2)}
+.service-cat:nth-child(3){border-top-color:var(--green)}
+.service-list{margin:0;padding-inline-start:20px;display:flex;flex-direction:column;gap:7px}
+.register-panel{border-top-color:var(--green);background:linear-gradient(160deg,var(--surface),rgba(30,122,52,.07))}
+.fraud-note{margin-top:18px}
+.map-placeholder{
+  margin-top:12px;border:1.5px dashed var(--border);border-radius:14px;padding:26px 16px;
+  text-align:center;color:var(--muted);background:var(--surface-2);
+}
+.font-btn{font-weight:900;font-size:.92rem}
+.bottomnav a.bottom-reg{color:var(--green);font-weight:800}
+html[data-theme="dark"] .bottomnav a.bottom-reg{color:#7fd79a}
+.topnav{flex-wrap:wrap;justify-content:flex-end}
+.brand-text strong{white-space:normal;line-height:1.3}
+@media (max-width:900px){
+  .topnav{display:none}
+  .stats-grid{grid-template-columns:1fr 1fr}
+}
+@media (max-width:760px){
+  .quick-grid{grid-template-columns:1fr}
+  .hero-actions .btn{flex:1}
+  .brand-text strong{font-size:.92rem}
+  .ticker{border-radius:12px}
+}
+/* طباعة الإعلان: المحتوى فقط */
+@media print{
+  .topbar,.bottomnav,.footer,.urgent-bar,.ticker,.share-row,.preview-banner{display:none!important}
+  body{background:#fff}
+  main{padding:0}
+  .post{box-shadow:none;border:0;max-width:none}
+}
