@@ -7,7 +7,7 @@
    ============================================================ */
 window.PLATFORM_CONFIG = {
   // مثال: "https://xxxxxxxxxxxx.supabase.co"
-  SUPABASE_URL: "https://wckhliizctrxbiwsani.supabase.co",
+  SUPABASE_URL: "https://wckxliizcztrxbiwsanb.supabase.co",
   // المفتاح العام فقط (anon / publishable)
   SUPABASE_ANON_KEY: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Indja3hsaWl6Y3p0cnhiaXdzYW5iIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgwMzM3NzgsImV4cCI6MjExMzYwOTc3OH0.AqZpvyRQ-QmU8N0h1htX29TjFJMmk0Cj-9ayv4q9xJE",
 
