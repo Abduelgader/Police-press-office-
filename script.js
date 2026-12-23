@@ -31,6 +31,11 @@ let filters = { type:"الكل", state:"", unit:"", q:"", shown: CFG.POSTS_PER_P
 let siteSettings = { logo_url:"", cover_url:"" };
 let filtersOpen = false;
 const ICON_FB = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13.5 21.9v-7.4h2.5l.4-2.9h-2.9V9.7c0-.8.2-1.4 1.4-1.4h1.6V5.7c-.3 0-1.2-.1-2.3-.1-2.3 0-3.9 1.4-3.9 4v2H7.8v2.9h2.5v7.4h3.2z"/></svg>';
+const ICON_SEARCH = '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>';
+const ICON_FILTER = '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h13M21 18h-1"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="19" cy="18" r="2"/></svg>';
+const ICON_EYE = '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>';
+const ICON_MOON = '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/></svg>';
+const ICON_SUN = '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
 const ICON_PHONE = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.2.2 2.4.6 3.6.1.3 0 .7-.2 1l-2.3 2.2z"/></svg>';
 function logoSrc(){ return siteSettings.logo_url || CFG.LOGO_PATH || "logo.jpg"; }
 async function loadSettings(){
@@ -173,12 +178,12 @@ function renderHome(){
   <h2 class="section-title">آخر الأخبار والإعلانات</h2>
   <section class="filters" aria-label="بحث وفلاتر">
     <form class="search-bar" id="search-form" role="search">
-      <span class="search-ic" aria-hidden="true">⌕</span>
+      <span class="search-ic" aria-hidden="true">${ICON_SEARCH}</span>
       <input id="f-q" type="search" placeholder="ابحث في الأرشيف… مثال: ضبطية الجزيرة" value="${esc(filters.q)}" aria-label="بحث في الأرشيف">
       ${filters.q?'<button type="button" class="search-clear" id="f-clear-q" aria-label="مسح البحث">✕</button>':""}
       <button type="submit" class="btn search-btn">بحث</button>
       <button type="button" class="btn ghost filter-btn ${filtersOpen?"open":""}" id="f-toggle" aria-expanded="${filtersOpen}" aria-controls="filter-panel">
-        <span aria-hidden="true">⧩</span> فلتر${(filters.type!=="الكل"||filters.state||filters.unit)?` <span class="filter-count">${[filters.type!=="الكل",!!filters.state,!!filters.unit].filter(Boolean).length}</span>`:""}
+        ${ICON_FILTER} فلتر${(filters.type!=="الكل"||filters.state||filters.unit)?` <span class="filter-count">${[filters.type!=="الكل",!!filters.state,!!filters.unit].filter(Boolean).length}</span>`:""}
       </button>
     </form>
     <div class="filter-panel ${filtersOpen?"open":""}" id="filter-panel" ${filtersOpen?"":"hidden"}>
@@ -416,7 +421,7 @@ function renderAdmin(){
       <h2>دخول الأدمن</h2><p style="color:var(--muted)">حساب النشر الوحيد للمكتب الصحفي. لا يوجد تسجيل عام.</p>
       <form id="login-form"><div class="form-grid" style="grid-template-columns:1fr">
       <label class="field">البريد الإلكتروني<input name="email" type="email" dir="ltr" required autocomplete="username" placeholder="admin@example.com"></label>
-      <label class="field">كلمة المرور<span class="pass-wrap"><input name="password" type="password" dir="ltr" required autocomplete="current-password"><button type="button" class="pass-toggle" id="pass-toggle" aria-label="إظهار كلمة المرور">👁</button></span></label></div>
+      <label class="field">كلمة المرور<span class="pass-wrap"><input name="password" type="password" dir="ltr" required autocomplete="current-password"><button type="button" class="pass-toggle" id="pass-toggle" aria-label="إظهار كلمة المرور">${ICON_EYE}</button></span></label></div>
       <p><button class="btn" type="submit" style="width:100%">تسجيل الدخول</button></p>
       <p style="text-align:center"><button type="button" class="link-btn" id="forgot-pass">نسيت كلمة المرور؟</button></p>
       <p id="login-msg" role="status"></p></form></section>`;
@@ -653,7 +658,7 @@ function initChrome(){
   document.documentElement.dataset.theme=savedTheme==="dark"?"dark":"light";
   const themeBtn=$("#btn-theme");
   const syncTheme=()=>{const d=document.documentElement.dataset.theme==="dark";
-    themeBtn.setAttribute("aria-pressed",d); themeBtn.textContent=d?"☀":"☾";
+    themeBtn.setAttribute("aria-pressed",d); themeBtn.innerHTML=d?ICON_SUN:ICON_MOON;
     themeBtn.title=d?"الوضع النهاري":"الوضع الليلي";};
   syncTheme();
   themeBtn.onclick=()=>{

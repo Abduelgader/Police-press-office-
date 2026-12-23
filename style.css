@@ -437,3 +437,14 @@ html[data-theme="dark"] .filter-panel-head strong{color:var(--text)}
   .filter-panel .filter-grid{grid-template-columns:1fr}
   .filter-panel-foot .btn{flex:1}
 }
+
+/* ---------- أيقونات احترافية موحدة ---------- */
+.icon-btn{display:inline-flex;align-items:center;justify-content:center}
+.icon-btn .ic{width:20px;height:20px}
+.bottomnav a .ic{width:22px;height:22px}
+.search-bar .search-ic{display:inline-flex;color:var(--muted)}
+.search-bar .search-ic .ic{width:20px;height:20px}
+.filter-btn .ic,.search-btn .ic{width:18px;height:18px}
+.pass-toggle{display:inline-flex;align-items:center;justify-content:center;color:var(--muted)}
+.pass-toggle .ic{width:20px;height:20px}
+.pass-toggle:hover{color:var(--blue-2)}
