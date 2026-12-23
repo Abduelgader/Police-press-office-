@@ -28,6 +28,21 @@ const DEMO_POSTS = [
 const LS_POSTS = "spp_preview_posts", LS_INQ = "spp_preview_inquiries", LS_THEME = "spp_theme", LS_DATA = "spp_data_saver";
 let posts = [], inquiries = [], adminToken = sessionStorage.getItem("spp_admin_token") || "";
 let filters = { type:"الكل", state:"", unit:"", q:"", shown: CFG.POSTS_PER_PAGE || 6 };
+let siteSettings = { logo_url:"", cover_url:"" };
+let filtersOpen = false;
+const ICON_FB = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13.5 21.9v-7.4h2.5l.4-2.9h-2.9V9.7c0-.8.2-1.4 1.4-1.4h1.6V5.7c-.3 0-1.2-.1-2.3-.1-2.3 0-3.9 1.4-3.9 4v2H7.8v2.9h2.5v7.4h3.2z"/></svg>';
+const ICON_PHONE = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.2.2 2.4.6 3.6.1.3 0 .7-.2 1l-2.3 2.2z"/></svg>';
+function logoSrc(){ return siteSettings.logo_url || CFG.LOGO_PATH || "logo.jpg"; }
+async function loadSettings(){
+  try{
+    if(!SUPABASE_ON){ siteSettings = {...siteSettings, ...(JSON.parse(localStorage.getItem("spp_settings"))||{})}; }
+    else{
+      const rows = await sbFetch("/rest/v1/site_settings?select=key,value");
+      (rows||[]).forEach(r=>{ if(r.key in siteSettings) siteSettings[r.key]=r.value||""; });
+    }
+  }catch(e){ /* جدول الإعدادات لم يُنشأ بعد: تبقى القيم الافتراضية */ }
+  const bl=$("#brand-logo"); if(bl) bl.src=logoSrc();
+}
 
 function toast(msg){ const t=$("#toast"); t.textContent=msg; t.hidden=false; clearTimeout(t._h); t._h=setTimeout(()=>t.hidden=true,3200); }
 function fmtDate(iso){ if(!iso) return "—"; const d=new Date(iso); return isNaN(d)?esc(iso):d.toLocaleDateString("ar-SD",{year:"numeric",month:"long",day:"numeric"}); }
@@ -82,7 +97,7 @@ function cardHtml(p, pinned=false){
   const shareText = encodeURIComponent(p.title+"\n"+postUrl(p));
   return `<article class="card ${pinned?"pinned-card":""}">
     <div class="card-head">
-      <img class="card-avatar" src="logo.jpg" alt="">
+      <img class="card-avatar" src="${esc(logoSrc())}" alt="">
       <div class="card-head-text">
         <strong>المكتب الصحفي للشرطة</strong>
         <small>${fmtDate(p.published_at)}${p.reference?` · <bdi>${esc(p.reference)}</bdi>`:""}</small>
@@ -103,20 +118,20 @@ function cardHtml(p, pinned=false){
 }
 function pageInfoHtml(pubCount){
   return `<aside class="page-info" aria-label="معلومات الصفحة">
-    <div class="page-cover"></div>
-    <img class="page-logo" src="logo.jpg" alt="شعار المكتب الصحفي">
+    <div class="page-cover" ${siteSettings.cover_url?`style="background-image:url('${esc(siteSettings.cover_url)}')"`:""}></div>
+    <img class="page-logo" src="${esc(logoSrc())}" alt="شعار المكتب الصحفي">
     <h2>المكتب الصحفي للشرطة</h2>
     <p class="page-about">منصة الأخبار والإعلانات والخدمات الرسمية: ضبطيات الولايات، البيانات، دعوات استلام المفقودات، وإجراءات الخدمات — في أرشيف واحد قابل للبحث والفلترة.</p>
     <div class="page-facts">
-      <span><b>${pubCount}</b> منشوراً في الأرشيف</span>
+      <span><b>${pubCount}</b> ${pubCount===1?"منشور":"منشوراً"} في الأرشيف</span>
       <span>التعليقات في صفحتنا على فيسبوك</span>
     </div>
-    <a class="page-emergency" href="tel:999"><span>للطوارئ اتصل</span><bdi>999</bdi></a>
+    <a class="page-emergency" href="tel:999">${ICON_PHONE}<span>للطوارئ اتصل</span><bdi>999</bdi></a>
     <nav class="page-links" aria-label="روابط سريعة">
       <a href="#/services">الخدمات وأرقام الطوارئ</a>
       <a href="#/inquiry">إرسال استعلام</a>
       <a href="#/about">التحقق وسياسة النشر</a>
-      <a href="https://www.facebook.com/s.policepressoffice" target="_blank" rel="noopener">صفحتنا في فيسبوك ↗</a>
+      <a class="fb-link" href="https://www.facebook.com/s.policepressoffice" target="_blank" rel="noopener" aria-label="صفحتنا في فيسبوك">${ICON_FB}<span>فيسبوك</span></a>
     </nav>
   </aside>`;
 }
@@ -152,18 +167,37 @@ function renderHome(){
     <div class="gold-rule"></div>
     <h1>أخبار وإعلانات الشرطة… مصنّفة وقابلة للبحث</h1>
     <p>خلاصة رسمية من المكتب الصحفي: ضبطيات الولايات، البيانات، دعوات الاستلام، والخدمات — بلا حساب وبلا تعليقات، والتعليق يبقى في فيسبوك.</p>
-    <div class="hero-stats"><span>${pub.length} منشوراً منشوراً</span><span>فلترة بالولاية والإدارة</span><span>بحث في الأرشيف</span><span>خفيف على الشبكات الضعيفة</span></div>
+    <div class="hero-stats"><span>${pub.length} ${pub.length===1?"منشور":"منشوراً"} في الأرشيف</span><span>فلترة بالولاية والإدارة</span><span>بحث في الأرشيف</span><span>خفيف على الشبكات الضعيفة</span></div>
   </section>
   ${pinned && filters.type==="الكل" && !filters.q && !filters.state && !filters.unit?`<h2 class="section-title">منشور مثبّت</h2><div class="feed">${cardHtml(pinned,true)}</div>`:""}
   <h2 class="section-title">آخر الأخبار والإعلانات</h2>
-  <section class="filters" aria-label="فلاتر وبحث">
-    <div class="chips" role="tablist" aria-label="نوع الخبر">
-      ${["الكل",...TYPES].map(t=>`<button type="button" class="chip ${filters.type===t?"active":""}" data-type="${esc(t)}">${esc(t)}</button>`).join("")}
-    </div>
-    <div class="filter-grid">
-      <label class="field">الولاية<select id="f-state"><option value="">كل الولايات</option>${STATES.map(s=>`<option ${filters.state===s?"selected":""}>${esc(s)}</option>`).join("")}</select></label>
-      <label class="field">الإدارة / الوحدة<select id="f-unit"><option value="">كل الإدارات</option>${UNITS.map(s=>`<option ${filters.unit===s?"selected":""}>${esc(s)}</option>`).join("")}</select></label>
-      <label class="field">بحث في الأرشيف<input id="f-q" type="search" placeholder="مثال: ضبطية الجزيرة" value="${esc(filters.q)}"></label>
+  <section class="filters" aria-label="بحث وفلاتر">
+    <form class="search-bar" id="search-form" role="search">
+      <span class="search-ic" aria-hidden="true">⌕</span>
+      <input id="f-q" type="search" placeholder="ابحث في الأرشيف… مثال: ضبطية الجزيرة" value="${esc(filters.q)}" aria-label="بحث في الأرشيف">
+      ${filters.q?'<button type="button" class="search-clear" id="f-clear-q" aria-label="مسح البحث">✕</button>':""}
+      <button type="submit" class="btn search-btn">بحث</button>
+      <button type="button" class="btn ghost filter-btn ${filtersOpen?"open":""}" id="f-toggle" aria-expanded="${filtersOpen}" aria-controls="filter-panel">
+        <span aria-hidden="true">⧩</span> فلتر${(filters.type!=="الكل"||filters.state||filters.unit)?` <span class="filter-count">${[filters.type!=="الكل",!!filters.state,!!filters.unit].filter(Boolean).length}</span>`:""}
+      </button>
+    </form>
+    <div class="filter-panel ${filtersOpen?"open":""}" id="filter-panel" ${filtersOpen?"":"hidden"}>
+      <div class="filter-panel-head">
+        <strong>خيارات الفلترة</strong>
+        ${(filters.type!=="الكل"||filters.state||filters.unit||filters.q)?'<button type="button" class="link-btn" id="f-reset">مسح الكل</button>':""}
+      </div>
+      <p class="filter-label">نوع الخبر</p>
+      <div class="chips" aria-label="نوع الخبر">
+        ${["الكل",...TYPES].map(t=>`<button type="button" class="chip ${filters.type===t?"active":""}" data-type="${esc(t)}" aria-pressed="${filters.type===t}">${esc(t)}</button>`).join("")}
+      </div>
+      <div class="filter-grid">
+        <label class="field">الولاية<select id="f-state"><option value="">كل الولايات</option>${STATES.map(s=>`<option ${filters.state===s?"selected":""}>${esc(s)}</option>`).join("")}</select></label>
+        <label class="field">الإدارة / الوحدة<select id="f-unit"><option value="">كل الإدارات</option>${UNITS.map(s=>`<option ${filters.unit===s?"selected":""}>${esc(s)}</option>`).join("")}</select></label>
+      </div>
+      <div class="filter-panel-foot">
+        <button type="button" class="btn gold small" id="f-apply">عرض النتائج</button>
+        <button type="button" class="btn ghost small" id="f-close">إغلاق</button>
+      </div>
     </div>
   </section>
   ${shown.length?`<div class="feed">${shown.map(p=>cardHtml(p)).join("")}</div>`
@@ -173,6 +207,13 @@ function renderHome(){
   </div>`;
   bindCopyButtons();
   document.querySelectorAll("[data-type]").forEach(b=>b.onclick=()=>{filters.type=b.dataset.type;filters.shown=CFG.POSTS_PER_PAGE||6;renderHome();});
+  const fr=$("#f-reset"); if(fr) fr.onclick=()=>{filters={type:"الكل",state:"",unit:"",q:"",shown:CFG.POSTS_PER_PAGE||6};renderHome();};
+  $("#f-toggle").onclick=()=>{filtersOpen=!filtersOpen;renderHome();};
+  const fc=$("#f-close"); if(fc) fc.onclick=()=>{filtersOpen=false;renderHome();};
+  const fa=$("#f-apply"); if(fa) fa.onclick=()=>{filtersOpen=false;renderHome();
+    const feed=$(".feed,.empty"); if(feed) feed.scrollIntoView({behavior:"smooth",block:"start"});};
+  $("#search-form").onsubmit=e=>{e.preventDefault();filters.q=$("#f-q").value;filters.shown=CFG.POSTS_PER_PAGE||6;renderHome();};
+  const cq=$("#f-clear-q"); if(cq) cq.onclick=()=>{filters.q="";filters.shown=CFG.POSTS_PER_PAGE||6;renderHome();};
   $("#f-state").onchange=e=>{filters.state=e.target.value;filters.shown=CFG.POSTS_PER_PAGE||6;renderHome();};
   $("#f-unit").onchange=e=>{filters.unit=e.target.value;filters.shown=CFG.POSTS_PER_PAGE||6;renderHome();};
   let deb; $("#f-q").oninput=e=>{clearTimeout(deb);deb=setTimeout(()=>{filters.q=e.target.value;filters.shown=CFG.POSTS_PER_PAGE||6;renderHome();const i=$("#f-q");i.focus();i.setSelectionRange(i.value.length,i.value.length);},350);};
@@ -217,7 +258,7 @@ function renderPost(slug){
     ${(p.tags||[]).length?`<div class="badges" style="margin-top:16px">${p.tags.map(t=>`<span class="badge">#${esc(t)}</span>`).join("")}</div>`:""}
     <div class="share-row">
       <a class="btn gold small" target="_blank" rel="noopener" href="https://wa.me/?text=${shareText}">مشاركة واتساب</a>
-      <a class="btn small" target="_blank" rel="noopener" href="https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(postUrl(p))}">مشاركة فيسبوك</a>
+      <a class="btn small" target="_blank" rel="noopener" href="https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(postUrl(p))}">${ICON_FB} مشاركة فيسبوك</a>
       <button class="btn ghost small" id="btn-copy-link" type="button">نسخ الرابط</button>
       <button class="btn ghost small" id="btn-copy-text" type="button">نسخ نص البيان</button>
     </div>
@@ -236,10 +277,10 @@ function renderServices(){
   <p>أقسام خدمية ثابتة بجانب الأخبار. النصوص والقوائم أدناه هيكل أولي يحتاج اعتماد المكتب الرسمي قبل الإطلاق.</p></section>
   <div class="grid-2">
     <section class="panel"><h2>أرقام الطوارئ والتواصل</h2>
-      <p class="big-number"><a href="tel:${esc(CFG.EMERGENCY_NUMBER||"999")}"><bdi>${esc(CFG.EMERGENCY_NUMBER||"999")}</bdi></a></p>
+      <p class="big-number"><a class="call-link" href="tel:${esc(CFG.EMERGENCY_NUMBER||"999")}">${ICON_PHONE}<bdi>${esc(CFG.EMERGENCY_NUMBER||"999")}</bdi></a></p>
       <p>رقم الطوارئ الشرطي المعلن. <strong>يُتحقق من كل الأرقام رسمياً قبل الإطلاق</strong> وتُستبدل أي أرقام إضافية بقائمة المكتب المعتمدة.</p>
       <table class="simple"><tr><th>الجهة</th><th>الرقم</th></tr>
-      <tr><td>طوارئ الشرطة</td><td><bdi>${esc(CFG.EMERGENCY_NUMBER||"999")}</bdi></td></tr>
+      <tr><td>طوارئ الشرطة</td><td><a class="call-link" href="tel:${esc(CFG.EMERGENCY_NUMBER||"999")}">${ICON_PHONE}<bdi>${esc(CFG.EMERGENCY_NUMBER||"999")}</bdi></a></td></tr>
       <tr><td>المكتب الصحفي</td><td>يُعتمد من المكتب</td></tr>
       <tr><td>المرور</td><td>يُعتمد من المكتب</td></tr>
       <tr><td>السجل المدني</td><td>يُعتمد من المكتب</td></tr></table>
@@ -284,9 +325,9 @@ function renderAbout(){
     <section class="panel"><h2>الحسابات والروابط الرسمية</h2>
       <table class="simple">
       <tr><th>القناة</th><th>الرابط</th></tr>
-      <tr><td>فيسبوك</td><td><a target="_blank" rel="noopener" href="${esc(CFG.FACEBOOK_URL)}">المكتب الصحفي للشرطة ↗</a></td></tr>
+      <tr><td>فيسبوك</td><td><a class="fb-link" target="_blank" rel="noopener" href="${esc(CFG.FACEBOOK_URL)}">${ICON_FB}<span>المكتب الصحفي للشرطة</span></a></td></tr>
       <tr><td>الموقع الرسمي</td><td><a target="_blank" rel="noopener" href="${esc(CFG.OFFICIAL_SITE)}"><bdi>${esc(String(CFG.OFFICIAL_SITE).replace(/^https?:\/\//,""))}</bdi> ↗</a></td></tr>
-      <tr><td>الحساب الموحد</td><td><bdi>${esc(CFG.SOCIAL_HANDLE||"")}</bdi></td></tr></table>
+      <tr><td>الحساب الموحد في منصات التواصل</td><td><bdi>${esc(CFG.SOCIAL_HANDLE||"")}</bdi></td></tr></table>
       <div class="notice danger">لا نطلب مالاً أو بيانات شخصية عبر الرسائل. أي حساب يطلب ذلك منتحل؛ أبلغ عنه ولا تتفاعل معه.</div>
       <p>عند اعتماد نطاق رسمي تحت <bdi>gov.sd</bdi> يُعلن هنا وفي صفحة فيسبوك معاً، ويصبح هو العنوان الوحيد المعتمد للمنصة.</p>
     </section>
@@ -322,6 +363,7 @@ function renderInquiry(){
         <label class="hp" aria-hidden="true">اترك هذا الحقل فارغاً<input name="website" tabindex="-1" autocomplete="off"></label>
       </div>
       <div id="turnstile-box" style="margin:12px 0"></div>
+      <p style="color:var(--muted);font-size:.9rem">رسالتك سرية وتُستخدم للرد عليك فقط، بحسب <a href="#/about">سياسة النشر والخصوصية</a>. الرد بحسب طبيعة الاستعلام وازدحام العمل.</p>
       <button class="btn gold" type="submit" id="inq-submit">إرسال الاستعلام</button>
       <p id="inq-msg" role="status" style="margin-top:12px"></p>
     </form>
@@ -373,9 +415,17 @@ function renderAdmin(){
     $("#main").innerHTML=`<section class="panel" style="max-width:480px;margin-inline:auto">
       <h2>دخول الأدمن</h2><p style="color:var(--muted)">حساب النشر الوحيد للمكتب الصحفي. لا يوجد تسجيل عام.</p>
       <form id="login-form"><div class="form-grid" style="grid-template-columns:1fr">
-      <label class="field">البريد الإلكتروني<input name="email" type="email" required autocomplete="username"></label>
-      <label class="field">كلمة المرور<input name="password" type="password" required autocomplete="current-password"></label></div>
-      <p><button class="btn" type="submit">تسجيل الدخول</button></p><p id="login-msg" role="status"></p></form></section>`;
+      <label class="field">البريد الإلكتروني<input name="email" type="email" dir="ltr" required autocomplete="username" placeholder="admin@example.com"></label>
+      <label class="field">كلمة المرور<span class="pass-wrap"><input name="password" type="password" dir="ltr" required autocomplete="current-password"><button type="button" class="pass-toggle" id="pass-toggle" aria-label="إظهار كلمة المرور">👁</button></span></label></div>
+      <p><button class="btn" type="submit" style="width:100%">تسجيل الدخول</button></p>
+      <p style="text-align:center"><button type="button" class="link-btn" id="forgot-pass">نسيت كلمة المرور؟</button></p>
+      <p id="login-msg" role="status"></p></form></section>`;
+    $("#pass-toggle").onclick=()=>{const i=$("#login-form").password;i.type=i.type==="password"?"text":"password";};
+    $("#forgot-pass").onclick=async()=>{const em=$("#login-form").email.value.trim();
+      if(!em){$("#login-msg").textContent="اكتب بريد الأدمن أولاً ثم اضغط نسيت كلمة المرور.";return;}
+      try{await sbFetch("/auth/v1/recover",{method:"POST",body:JSON.stringify({email:em})});
+        $("#login-msg").textContent="لو البريد مسجل، حتصلك رسالة استعادة كلمة المرور.";}
+      catch(e){$("#login-msg").textContent="تعذر إرسال رسالة الاستعادة الآن.";}};
     $("#login-form").onsubmit=async e=>{
       e.preventDefault(); const f=e.target; $("#login-msg").textContent="جارٍ التحقق…";
       try{
@@ -397,12 +447,14 @@ function renderAdmin(){
     <button class="chip ${adminTab==="posts"?"active":""}" data-tab="posts" type="button">المنشورات (${posts.length})</button>
     <button class="chip ${adminTab==="new"?"active":""}" data-tab="new" type="button">${editingId?"تعديل منشور":"منشور جديد"}</button>
     <button class="chip ${adminTab==="inquiries"?"active":""}" data-tab="inquiries" type="button">الاستعلامات</button>
+    <button class="chip ${adminTab==="settings"?"active":""}" data-tab="settings" type="button">إعدادات الموقع</button>
   </div>
   <div id="admin-body"></div>`;
   document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{adminTab=b.dataset.tab;if(adminTab!=="new")editingId=null;renderAdmin();});
   const lo=$("#btn-logout"); if(lo) lo.onclick=()=>{adminToken="";sessionStorage.removeItem("spp_admin_token");loadPosts().then(renderAdmin);};
   if(adminTab==="posts") renderAdminPosts();
   else if(adminTab==="new") renderAdminForm();
+  else if(adminTab==="settings") renderAdminSettings();
   else renderAdminInquiries();
   renderUrgent();
 }
@@ -490,12 +542,45 @@ function renderAdminForm(){
     }catch(err){ msg.textContent="تعذر الحفظ: "+err.message; $("#post-save").disabled=false; }
   };
 }
-async function handleImage(file){
+function renderAdminSettings(){
+  $("#admin-body").innerHTML=`<form id="settings-form" class="panel">
+    <h3>شعار الصفحة وصورة الغلاف</h3>
+    <p style="color:var(--muted)">الصورة الكبيرة أعلى صندوق معلومات الصفحة (غلاف فيسبوك)، والشعار في النص فوقها. ارفع صورة جديدة لأي منهما واترك الآخر فارغاً ليبقى كما هو.</p>
+    <div class="settings-preview">
+      <div class="page-cover" ${siteSettings.cover_url?`style="background-image:url('${esc(siteSettings.cover_url)}')"`:""}></div>
+      <img class="page-logo" src="${esc(logoSrc())}" alt="الشعار الحالي">
+    </div>
+    <div class="form-grid">
+      <label class="field">صورة الغلاف الجديدة<input name="cover" type="file" accept="image/*"></label>
+      <label class="field">الشعار الجديد<input name="logo" type="file" accept="image/*"></label>
+    </div>
+    <p><button class="btn gold" type="submit" id="settings-save">حفظ الإعدادات</button></p>
+    <p id="settings-msg" role="status"></p></form>`;
+  $("#settings-form").onsubmit=async e=>{
+    e.preventDefault(); const f=e.target, msg=$("#settings-msg");
+    $("#settings-save").disabled=true; msg.textContent="جارٍ الحفظ…";
+    try{
+      if(f.cover.files[0]) siteSettings.cover_url=await handleImage(f.cover.files[0],"site");
+      if(f.logo.files[0]) siteSettings.logo_url=await handleImage(f.logo.files[0],"site");
+      if(SUPABASE_ON){
+        const rows=[{key:"cover_url",value:siteSettings.cover_url},{key:"logo_url",value:siteSettings.logo_url}];
+        await sbFetch("/rest/v1/site_settings?on_conflict=key",{method:"POST",token:adminToken,body:JSON.stringify(rows),
+          headers:{Prefer:"resolution=merge-duplicates,return=minimal"}});
+      }else localStorage.setItem("spp_settings",JSON.stringify(siteSettings));
+      const bl=$("#brand-logo"); if(bl) bl.src=logoSrc();
+      toast("اتحفظت إعدادات الموقع ✓"); renderAdmin();
+    }catch(err){
+      msg.textContent="تعذر الحفظ. لو دي أول مرة، شغّل ملف site-settings.sql في Supabase أولاً. ("+err.message+")";
+      $("#settings-save").disabled=false;
+    }
+  };
+}
+async function handleImage(file, folder="posts"){
   const blob=await compressImage(file);
   if(!SUPABASE_ON){
     return await new Promise((res,rej)=>{ const r=new FileReader(); r.onload=()=>res(r.result); r.onerror=rej; r.readAsDataURL(blob); });
   }
-  const path="posts/"+Date.now()+"-"+Math.random().toString(36).slice(2,8)+".jpg";
+  const path=folder+"/"+Date.now()+"-"+Math.random().toString(36).slice(2,8)+".jpg";
   const res=await fetch(CFG.SUPABASE_URL.replace(/\/$/,"")+"/storage/v1/object/press-media/"+path,{
     method:"POST",headers:{apikey:CFG.SUPABASE_ANON_KEY,Authorization:"Bearer "+adminToken,"Content-Type":"image/jpeg","x-upsert":"false"},body:blob});
   if(!res.ok) throw new Error("رفع الصورة فشل ("+res.status+")");
@@ -564,10 +649,12 @@ function initChrome(){
   $("#footer-note").textContent=SUPABASE_ON?"":"نسخة معاينة ببيانات تجريبية موسومة — تُستبدل بالمحتوى والأرقام الرسمية المعتمدة قبل الإطلاق.";
   $("#preview-banner").hidden=SUPABASE_ON;
   const savedTheme=localStorage.getItem(LS_THEME);
-  if(savedTheme) document.documentElement.dataset.theme=savedTheme;
-  else if(matchMedia("(prefers-color-scheme: dark)").matches) document.documentElement.dataset.theme="dark";
+  /* الافتراضي أبيض دائماً؛ الليلي باختيار الزائر من الزر فقط */
+  document.documentElement.dataset.theme=savedTheme==="dark"?"dark":"light";
   const themeBtn=$("#btn-theme");
-  const syncTheme=()=>themeBtn.setAttribute("aria-pressed",document.documentElement.dataset.theme==="dark");
+  const syncTheme=()=>{const d=document.documentElement.dataset.theme==="dark";
+    themeBtn.setAttribute("aria-pressed",d); themeBtn.textContent=d?"☀":"☾";
+    themeBtn.title=d?"الوضع النهاري":"الوضع الليلي";};
   syncTheme();
   themeBtn.onclick=()=>{
     const dark=document.documentElement.dataset.theme!=="dark";
@@ -588,4 +675,4 @@ function initChrome(){
 }
 window.addEventListener("hashchange",route);
 initChrome();
-loadPosts().then(route).catch(()=>{ if(!SUPABASE_ON) loadPreview(); route(); });
+Promise.allSettled([loadPosts(),loadSettings()]).then(route);
