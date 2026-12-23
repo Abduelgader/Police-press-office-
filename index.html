@@ -37,7 +37,7 @@
 <a class="skip-link" href="#main">تخطَّ إلى المحتوى</a>
 
 <div id="preview-banner" class="preview-banner" hidden>
-  وضع المعاينة: البيانات تجريبية ومحلية في متصفحك فقط، ولا تُطلق المنصة هكذا.
+  وضع المعاينة المحلية: البيانات محفوظة في متصفحك فقط، ولا تُطلق المنصة هكذا.
   هيّئ Supabase في <bdi>config.js</bdi> للتشغيل الحقيقي.
 </div>
 
@@ -59,6 +59,9 @@
       <a href="#/contact" data-nav="contact">تواصلنا</a>
     </nav>
     <div class="top-actions">
+      <button id="btn-search" class="top-icon-btn" type="button" aria-label="بحث" title="بحث"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg></button>
+      <button id="btn-notif" class="top-icon-btn" type="button" aria-label="الإشعارات والتنبيهات" aria-haspopup="dialog" aria-expanded="false" title="الإشعارات"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M10.3 21a2 2 0 0 0 3.4 0"/></svg><span id="notif-badge" class="notif-badge" hidden>0</span></button>
+      <button id="btn-menu" class="top-icon-btn" type="button" aria-label="القائمة" aria-haspopup="dialog" aria-expanded="false" title="القائمة"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
       <a class="btn green top-register" href="#/register"><span class="reg-full">تسجيل المستفيدين</span><span class="reg-short">التسجيل</span></a>
       <button id="btn-settings" class="settings-btn" type="button" aria-label="إعدادات العرض" aria-haspopup="dialog" aria-expanded="false" title="إعدادات العرض"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.51 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9c.24.6.86 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z"/></svg><small>الإعدادات</small></button>
     </div>
@@ -97,6 +100,33 @@
 </nav>
 
 
+
+<div id="notif-overlay" class="sheet-overlay" hidden>
+  <div class="sheet-panel notif-panel" role="dialog" aria-modal="true" aria-labelledby="notif-title">
+    <div class="sheet-head"><h2 id="notif-title">الإشعارات والتنبيهات</h2>
+      <button id="notif-read-all" class="link-btn" type="button">تعليم الكل كمقروء</button>
+      <button id="notif-close" class="settings-close" type="button" aria-label="إغلاق الإشعارات">✕</button></div>
+    <div id="notif-list" class="notif-list"></div>
+  </div>
+</div>
+<div id="menu-overlay" class="sheet-overlay" hidden>
+  <div class="sheet-panel menu-panel" role="dialog" aria-modal="true" aria-labelledby="menu-title">
+    <div class="sheet-head"><h2 id="menu-title">القائمة</h2>
+      <button id="menu-close" class="settings-close" type="button" aria-label="إغلاق القائمة">✕</button></div>
+    <nav class="menu-grid" aria-label="كل أقسام الموقع">
+      <a href="#/" data-nav="home">⌂<span>الرئيسية</span></a>
+      <a href="#/about" data-nav="about">⬢<span>عن الإدارة</span></a>
+      <a href="#/services" data-nav="services">▤<span>دليل الخدمات</span></a>
+      <a href="#/register" data-nav="register">✎<span>تسجيل المستفيدين</span></a>
+      <a href="#/projects" data-nav="projects">⬣<span>المشروعات والشراكات</span></a>
+      <a href="#/media" data-nav="media">▦<span>المركز الإعلامي</span></a>
+      <a href="#/saved" data-nav="media">⚑<span>المنشورات المحفوظة</span></a>
+      <a href="#/contact" data-nav="contact">✉<span>تواصل معنا والدعم</span></a>
+      <a href="#/login" data-nav="register">◉<span>دخول مستفيد / إدارة</span></a>
+      <button id="menu-settings" type="button">⚙<span>إعدادات العرض</span></button>
+    </nav>
+  </div>
+</div>
 <div id="settings-overlay" class="settings-overlay" hidden>
   <div class="settings-panel" role="dialog" aria-modal="true" aria-labelledby="settings-title">
     <div class="settings-head">

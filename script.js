@@ -1,6 +1,6 @@
 /* موقع الإدارة العامة لخدمات المتقاعدين وأسر الشهداء
    واجهة ثابتة + Supabase عبر REST مباشرة (بلا مكتبات خارجية).
-   بلا تهيئة Supabase تعمل في وضع معاينة محلي ببيانات تجريبية موسومة. */
+   بلا تهيئة Supabase تعمل في وضع معاينة محلي. */
 "use strict";
 const CFG = window.PLATFORM_CONFIG || {};
 const SUPABASE_ON = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
@@ -13,15 +13,15 @@ const UNITS = ["المتقاعدون","أسر الشهداء والمفقودي�
 const REG_URL = () => CFG.BENEFICIARY_REG_URL || "http://217.79.180.130:8077/m";
 const ORG = () => CFG.ORG_NAME || "الإدارة العامة لخدمات المتقاعدين وأسر الشهداء";
 
-/* منشورات تجريبية بصياغة عامة موسومة، لا تنسخ نصوص فيسبوك.
+/* منشورات معاينة محلية بصياغة عامة، لا تنسخ نصوص فيسبوك.
    تُستبدل بالمحتوى الرسمي عند التهيئة. */
 const DEMO_POSTS = [
- {id:"d1",slug:"demo-parcels",title:"مواعيد صرف الطرود السلعية بأسعار مخفضة للمستفيدين (إعلان تجريبي)",summary:"إعلان تجريبي يوضح صيغة إعلانات مواعيد صرف الطرود السلعية والمنح، مع مكان الصرف وتاريخ الانتهاء وحالة الإعلان.",body:"منشور تجريبي للمعاينة بصياغة عامة.\n\nتعلن الإدارة العامة لخدمات المتقاعدين وأسر الشهداء عن بدء صرف الطرود السلعية بأسعار مخفضة للمستفيدين المسجلين، عبر المجمعات الاستهلاكية ومكاتب الخدمة بالولايات، خلال المواعيد الموضحة في بيانات الإعلان.\n\nيُنشر الإعلان الحقيقي هنا بنص الإدارة المعتمد ومواعيده الدقيقة.",type:"إعلان مهم",state:"الخرطوم",locality:"",unit:"عام",event_date:"2026-12-23",published_at:"2026-12-23T09:00:00+02:00",updated_at:"2026-12-23T09:00:00+02:00",tags:["منشور تجريبي","طرود سلعية"],image_url:"",image_alt:"",pinned:true,urgent:true,status:"published",reference:"RTS-2026-0001",claim_place:"المجمعات الاستهلاكية ومكاتب الخدمة",claim_deadline:"2027-01-15"},
- {id:"d2",slug:"demo-consumer-complex",title:"المجمع الاستهلاكي بالخرطوم غرب في خدمة المستفيدين (منشور تجريبي)",summary:"مثال تجريبي لخبر خدمة ومنفعة: مجمع استهلاكي يوفر السلع الأساسية بأسعار مخفضة للمتقاعدين وأسر الشهداء.",body:"منشور تجريبي للمعاينة بصياغة عامة.\n\nيواصل المجمع الاستهلاكي بالخرطوم غرب تقديم السلع الأساسية بأسعار مخفضة لمنسوبي الشرطة المتقاعدين وأسر الشهداء والجرحى، ضمن جهود الإدارة لتخفيف أعباء المعيشة.",type:"خدمة ومنفعة",state:"الخرطوم",locality:"الخرطوم غرب",unit:"عام",event_date:"2026-12-22",published_at:"2026-12-22T18:30:00+02:00",updated_at:"2026-12-22T18:30:00+02:00",tags:["منشور تجريبي","مجمع استهلاكي"],image_url:"",image_alt:"",pinned:false,urgent:false,status:"published",reference:"RTS-2026-0002",claim_place:"",claim_deadline:""},
- {id:"d3",slug:"demo-field-visit",title:"زيارات ميدانية لأسر الشهداء والمفقودين والمتقاعدين (منشور تجريبي)",summary:"مثال تجريبي لخبر زيارة ميدانية: تفقد أحوال الأسر وتقديم الدعم العيني والمادي.",body:"منشور تجريبي للمعاينة بصياغة عامة.\n\nنفذت الإدارة زيارات ميدانية لعدد من أسر الشهداء والمفقودين والمتقاعدين والجرحى، للوقوف على أحوالهم وتقديم الدعم العيني والمادي، تأكيداً لرسالتها في الرعاية والوفاء.",type:"زيارة ميدانية",state:"الجزيرة",locality:"ود مدني",unit:"أسر الشهداء والمفقودين",event_date:"2026-12-21",published_at:"2026-12-21T12:00:00+02:00",updated_at:"2026-12-21T12:00:00+02:00",tags:["منشور تجريبي","زيارة ميدانية"],image_url:"",image_alt:"",pinned:false,urgent:false,status:"published",reference:"RTS-2026-0003",claim_place:"",claim_deadline:""},
- {id:"d4",slug:"demo-rabat-hospital",title:"تفقد الجرحى والمصابين بمستشفى الرباط الجامعي (منشور تجريبي)",summary:"مثال تجريبي لخبر تفقد مرضى وجرحى والاطمئنان على سير العلاج.",body:"منشور تجريبي للمعاينة بصياغة عامة.\n\nتفقدت قيادة الإدارة الجرحى والمصابين من منسوبي الشرطة بمستشفى الرباط الجامعي، واطمأنت على أوضاعهم الصحية وسير علاجهم، مع تقديم الدعم اللازم لهم ولأسرهم.",type:"زيارة ميدانية",state:"الخرطوم",locality:"",unit:"الجرحى والمصابون",event_date:"2026-12-20",published_at:"2026-12-20T20:00:00+02:00",updated_at:"2026-12-20T20:00:00+02:00",tags:["منشور تجريبي","جرحى","مستشفى الرباط"],image_url:"",image_alt:"",pinned:false,urgent:false,status:"published",reference:"RTS-2026-0004",claim_place:"",claim_deadline:""},
- {id:"d5",slug:"demo-awnings",title:"صيوانات المناسبات في خدمة أسر المستفيدين (منشور تجريبي)",summary:"مثال تجريبي لخدمة صيوانات المناسبات المقدمة للأسر في الأفراح والأتراح.",body:"منشور تجريبي للمعاينة بصياغة عامة.\n\nتوفر الإدارة صيوانات المناسبات لأسر المتقاعدين والشهداء والجرحى في مناسباتهم الاجتماعية، ضمن حزمة الخدمات والمنافع المقدمة للمستفيدين.",type:"خدمة ومنفعة",state:"الخرطوم",locality:"",unit:"عام",event_date:"2026-12-19",published_at:"2026-12-19T11:00:00+02:00",updated_at:"2026-12-19T11:00:00+02:00",tags:["منشور تجريبي","صيوانات"],image_url:"",image_alt:"",pinned:false,urgent:false,status:"published",reference:"RTS-2026-0005",claim_place:"",claim_deadline:""},
- {id:"d6",slug:"demo-productive-project",title:"مشاريع إنتاجية لدعم أسر الشهداء والمتقاعدين (منشور تجريبي)",summary:"مثال تجريبي لخبر مشروع إنتاجي يهدف لتمكين الأسر اقتصادياً وتحسين دخلها.",body:"منشور تجريبي للمعاينة بصياغة عامة.\n\nتعمل الإدارة على مشروعات إنتاجية واستثمارية لدعم أسر الشهداء والمتقاعدين والجرحى، وتمكينهم اقتصادياً عبر شراكات مع جهات داعمة ومؤسسات تمويل.",type:"مشروع وشراكة",state:"نهر النيل",locality:"عطبرة",unit:"أسر الشهداء والمفقودين",event_date:"2026-12-18",published_at:"2026-12-18T16:45:00+02:00",updated_at:"2026-12-18T16:45:00+02:00",tags:["منشور تجريبي","مشاريع إنتاجية"],image_url:"",image_alt:"",pinned:false,urgent:false,status:"published",reference:"RTS-2026-0006",claim_place:"",claim_deadline:""}
+ {id:"d1",slug:"demo-parcels",title:"مواعيد صرف الطرود السلعية بأسعار مخفضة للمستفيدين",summary:"مواعيد صرف الطرود السلعية والمنح للمستفيدين المسجلين، عبر المجمعات الاستهلاكية ومكاتب الخدمة بالولايات.",body:"تعلن الإدارة العامة لخدمات المتقاعدين وأسر الشهداء عن بدء صرف الطرود السلعية بأسعار مخفضة للمستفيدين المسجلين، عبر المجمعات الاستهلاكية ومكاتب الخدمة بالولايات، خلال المواعيد الموضحة في بيانات الإعلان.\n\nيُنشر الإعلان الحقيقي هنا بنص الإدارة المعتمد ومواعيده الدقيقة.",type:"إعلان مهم",state:"الخرطوم",locality:"",unit:"عام",event_date:"2026-12-23",published_at:"2026-12-23T09:00:00+02:00",updated_at:"2026-12-23T09:00:00+02:00",tags:["طرود سلعية"],image_url:"",image_alt:"",pinned:true,urgent:true,status:"published",reference:"RTS-2026-0001",claim_place:"المجمعات الاستهلاكية ومكاتب الخدمة",claim_deadline:"2027-01-15"},
+ {id:"d2",slug:"demo-consumer-complex",title:"المجمع الاستهلاكي بالخرطوم غرب في خدمة المستفيدين",summary:"المجمع الاستهلاكي يوفر السلع الأساسية بأسعار مخفضة للمتقاعدين وأسر الشهداء والجرحى.",body:"يواصل المجمع الاستهلاكي بالخرطوم غرب تقديم السلع الأساسية بأسعار مخفضة لمنسوبي الشرطة المتقاعدين وأسر الشهداء والجرحى، ضمن جهود الإدارة لتخفيف أعباء المعيشة.",type:"خدمة ومنفعة",state:"الخرطوم",locality:"الخرطوم غرب",unit:"عام",event_date:"2026-12-22",published_at:"2026-12-22T18:30:00+02:00",updated_at:"2026-12-22T18:30:00+02:00",tags:["مجمع استهلاكي"],image_url:"",image_alt:"",pinned:false,urgent:false,status:"published",reference:"RTS-2026-0002",claim_place:"",claim_deadline:""},
+ {id:"d3",slug:"demo-field-visit",title:"زيارات ميدانية لأسر الشهداء والمفقودين والمتقاعدين",summary:"تفقد أحوال أسر الشهداء والمفقودين والمتقاعدين والجرحى وتقديم الدعم العيني والمادي.",body:"نفذت الإدارة زيارات ميدانية لعدد من أسر الشهداء والمفقودين والمتقاعدين والجرحى، للوقوف على أحوالهم وتقديم الدعم العيني والمادي، تأكيداً لرسالتها في الرعاية والوفاء.",type:"زيارة ميدانية",state:"الجزيرة",locality:"ود مدني",unit:"أسر الشهداء والمفقودين",event_date:"2026-12-21",published_at:"2026-12-21T12:00:00+02:00",updated_at:"2026-12-21T12:00:00+02:00",tags:["زيارة ميدانية"],image_url:"",image_alt:"",pinned:false,urgent:false,status:"published",reference:"RTS-2026-0003",claim_place:"",claim_deadline:""},
+ {id:"d4",slug:"demo-rabat-hospital",title:"تفقد الجرحى والمصابين بمستشفى الرباط الجامعي",summary:"إعلان يوضح تفقد مرضى وجرحى والاطمئنان على سير العلاج.",body:"تفقدت قيادة الإدارة الجرحى والمصابين من منسوبي الشرطة بمستشفى الرباط الجامعي، واطمأنت على أوضاعهم الصحية وسير علاجهم، مع تقديم الدعم اللازم لهم ولأسرهم.",type:"زيارة ميدانية",state:"الخرطوم",locality:"",unit:"الجرحى والمصابون",event_date:"2026-12-20",published_at:"2026-12-20T20:00:00+02:00",updated_at:"2026-12-20T20:00:00+02:00",tags:["جرحى","مستشفى الرباط"],image_url:"",image_alt:"",pinned:false,urgent:false,status:"published",reference:"RTS-2026-0004",claim_place:"",claim_deadline:""},
+ {id:"d5",slug:"demo-awnings",title:"صيوانات المناسبات في خدمة أسر المستفيدين",summary:"إعلان يوضح صيوانات المناسبات المقدمة للأسر في الأفراح والأتراح.",body:"توفر الإدارة صيوانات المناسبات لأسر المتقاعدين والشهداء والجرحى في مناسباتهم الاجتماعية، ضمن حزمة الخدمات والمنافع المقدمة للمستفيدين.",type:"خدمة ومنفعة",state:"الخرطوم",locality:"",unit:"عام",event_date:"2026-12-19",published_at:"2026-12-19T11:00:00+02:00",updated_at:"2026-12-19T11:00:00+02:00",tags:["صيوانات"],image_url:"",image_alt:"",pinned:false,urgent:false,status:"published",reference:"RTS-2026-0005",claim_place:"",claim_deadline:""},
+ {id:"d6",slug:"demo-productive-project",title:"مشاريع إنتاجية لدعم أسر الشهداء والمتقاعدين",summary:"مشروعات إنتاجية لتمكين أسر الشهداء والمتقاعدين اقتصادياً وتحسين دخلها.",body:"تعمل الإدارة على مشروعات إنتاجية واستثمارية لدعم أسر الشهداء والمتقاعدين والجرحى، وتمكينهم اقتصادياً عبر شراكات مع جهات داعمة ومؤسسات تمويل.",type:"مشروع وشراكة",state:"نهر النيل",locality:"عطبرة",unit:"أسر الشهداء والمفقودين",event_date:"2026-12-18",published_at:"2026-12-18T16:45:00+02:00",updated_at:"2026-12-18T16:45:00+02:00",tags:["مشاريع إنتاجية"],image_url:"",image_alt:"",pinned:false,urgent:false,status:"published",reference:"RTS-2026-0006",claim_place:"",claim_deadline:""}
 ];
 
 const LS_POSTS = "spp_preview_posts", LS_INQ = "spp_preview_inquiries", LS_THEME = "spp_theme", LS_DATA = "spp_data_saver";
@@ -77,7 +77,7 @@ function fmtDate(iso){ if(!iso) return "—"; const d=new Date(iso); return isNa
 function fmtDateTime(iso){ if(!iso) return "—"; const d=new Date(iso); return isNaN(d)?esc(iso):d.toLocaleString("ar-SD",{year:"numeric",month:"long",day:"numeric",hour:"numeric",minute:"2-digit"}); }
 function normalizeAr(s){ return String(s||"").replace(/[ً-ٰٟ]/g,"").replace(/[إأآا]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي").replace(/ؤ/g,"و").replace(/ئ/g,"ي").toLowerCase().trim(); }
 function slugify(s){ const base=normalizeAr(s).replace(/[^a-z0-9\u0600-\u06FF]+/g,"-").replace(/^-+|-+$/g,"").slice(0,60); return base || ("post-"+Date.now()); }
-function isDemo(p){ return (p.tags||[]).includes("منشور تجريبي"); }
+function isDemo(p){ return String(p.id||"").startsWith("d") && !SUPABASE_ON; }
 
 /* ---------- طبقة البيانات ---------- */
 function loadPreview(){
@@ -439,6 +439,19 @@ function sideStatsHtml(pubCount){
   return `<div class="side-stats" aria-label="إحصائيات موجزة">${items.map(i=>
     `<div class="side-stat"><b>${esc(i[0])}</b><span>${esc(i[1])}</span></div>`).join("")}</div>`;
 }
+
+function sideQuickHtml(){
+  const items=[
+    ["#/services","خدمات المتقاعدين","منافع ودعم ومجمعات استهلاكية"],
+    ["#/services","أسر الشهداء والمفقودين","رعاية ودعم دوري وفي المناسبات"],
+    ["#/services","الجرحى والمصابون","متابعة علاج ودعم للأسر"],
+    ["#/register","تسجيل المستفيدين","سجّل بياناتك داخل الموقع"]
+  ];
+  return `<nav class="side-quick" aria-label="الوصول السريع للخدمات الأكثر طلباً">
+    <h3>الوصول السريع للخدمات الأكثر طلباً</h3>
+    ${items.map(i=>`<a class="side-quick-item" href="${i[0]}"><strong>${i[1]}</strong><span>${i[2]}</span><b aria-hidden="true">‹</b></a>`).join("")}
+  </nav>`;
+}
 function pageInfoHtml(pubCount){
   const fb=setting("facebook_url")||CFG.FACEBOOK_URL;
   return `<aside class="page-info" aria-label="معلومات الإدارة">
@@ -448,6 +461,7 @@ function pageInfoHtml(pubCount){
     <p class="page-about">رعاية ووفاء لمن خدموا الوطن: خدمات المتقاعدين وأسر الشهداء والمفقودين والجرحى والمصابين، وإعلانات المنافع والمشروعات في مكان واحد.</p>
     ${sideStatsHtml(pubCount)}
     <a class="btn green page-reg" href="#/register">تسجيل المستفيدين</a>
+    ${sideQuickHtml()}
     <details class="side-faq">
       <summary>الأسئلة الشائعة</summary>
       <div class="side-faq-body">${faqItemsHtml()}</div>
@@ -513,13 +527,6 @@ function renderHome(){
       <a class="btn ghost" href="#/services">دليل الخدمات</a>
     </div>
   </section>
-  <h2 class="section-title">الوصول السريع للخدمات الأكثر طلباً</h2>
-  <div class="quick-grid">
-    <a class="quick-card" href="#/services"><strong>خدمات المتقاعدين</strong><span>منافع ودعم ومجمعات استهلاكية</span></a>
-    <a class="quick-card" href="#/services"><strong>أسر الشهداء والمفقودين</strong><span>رعاية ودعم دوري وفي المناسبات</span></a>
-    <a class="quick-card" href="#/services"><strong>الجرحى والمصابون</strong><span>متابعة علاج ودعم للأسر</span></a>
-    <a class="quick-card green" href="#/register"><strong>تسجيل المستفيدين</strong><span>سجّل بياناتك داخل الموقع</span></a>
-  </div>
   <h2 class="section-title">أهم الإعلانات</h2>
   ${announcements.length?`<div class="feed">${announcements.map(x=>cardHtml(x,!!x.pinned)).join("")}</div>`
     :`<div class="empty">مواعيد صرف الطرود السلعية والمنح تُعلن هنا فور اعتمادها. سجّل بياناتك ليصلك جديد الإعلانات عند المتابعة مع مكتب خدمتك. <a href="#/register">تسجيل المستفيدين</a></div>`}
@@ -1827,8 +1834,97 @@ async function renderAdminBeneficiaries(){
 }
 
 /* ---------- التوجيه والتهيئة ---------- */
+
+/* ---------- إشعارات وتنبيهات + قائمة + بحث (عرض قريب لفيسبوك) ---------- */
+const LS_NOTIF_READ="spp_notif_read";
+function notifItems(){
+  const pub=publishedPosts().slice().sort((a,b)=>new Date(b.published_at||0)-new Date(a.published_at||0));
+  const pri=pub.filter(p=>p.urgent||p.pinned||p.type==="إعلان مهم");
+  const rest=pub.filter(p=>!pri.includes(p));
+  return pri.concat(rest).slice(0,10);
+}
+function notifReadIds(){ try{return new Set(JSON.parse(localStorage.getItem(LS_NOTIF_READ)||"[]"));}catch(e){return new Set();} }
+function updateNotifBadge(){
+  const badge=$("#notif-badge"); if(!badge) return;
+  const read=notifReadIds();
+  const n=notifItems().filter(p=>!read.has(String(p.slug))).length;
+  badge.hidden=n===0; badge.textContent=n>9?"9+":String(n);
+}
+function renderNotifList(){
+  const list=$("#notif-list"); if(!list) return;
+  const read=notifReadIds(); const items=notifItems();
+  list.innerHTML=items.length?items.map(p=>`
+    <a class="notif-item ${read.has(String(p.slug))?"read":"unread"}" href="#/p/${encodeURIComponent(p.slug)}" data-notif-slug="${esc(p.slug)}">
+      <img src="${esc(logoSrc())}" alt="">
+      <span class="notif-text"><strong>${p.urgent?"تنبيه عاجل: ":p.pinned?"إعلان مثبّت: ":""}${esc(p.title)}</strong>
+      <small>${fmtDateTime(p.published_at)}${p.state?" · "+esc(p.state):""}</small></span>
+      ${read.has(String(p.slug))?"":'<i class="notif-dot" aria-label="غير مقروء"></i>'}
+    </a>`).join("")
+    :`<div class="empty">لا إشعارات حالياً. تظهر هنا أحدث الإعلانات والتنبيهات العاجلة والمثبّتة.</div>`;
+  list.querySelectorAll("[data-notif-slug]").forEach(a=>a.onclick=()=>{
+    const r=notifReadIds(); r.add(a.dataset.notifSlug);
+    localStorage.setItem(LS_NOTIF_READ,JSON.stringify([...r]));
+    closeSheet("#notif-overlay","#btn-notif"); updateNotifBadge();
+  });
+}
+function openSheet(sel,btnSel){
+  const o=$(sel); if(!o) return;
+  o.hidden=false; const b=$(btnSel); if(b) b.setAttribute("aria-expanded","true");
+  requestAnimationFrame(()=>o.classList.add("open"));
+}
+function closeSheet(sel,btnSel){
+  const o=$(sel); if(!o||o.hidden) return;
+  o.classList.remove("open"); const b=$(btnSel); if(b) b.setAttribute("aria-expanded","false");
+  setTimeout(()=>{o.hidden=true;},240);
+}
+function initTopChrome(){
+  const search=$("#btn-search");
+  if(search) search.onclick=()=>{
+    sessionStorage.setItem("spp_focus_search","1");
+    if(location.hash==="#/media") focusMediaSearch(); else location.hash="#/media";
+  };
+  const notif=$("#btn-notif");
+  if(notif) notif.onclick=()=>{ renderNotifList(); openSheet("#notif-overlay","#btn-notif"); };
+  const nc=$("#notif-close"); if(nc) nc.onclick=()=>closeSheet("#notif-overlay","#btn-notif");
+  const ra=$("#notif-read-all");
+  if(ra) ra.onclick=()=>{
+    localStorage.setItem(LS_NOTIF_READ,JSON.stringify(notifItems().map(p=>String(p.slug))));
+    renderNotifList(); updateNotifBadge(); toast("اتعلمت كل الإشعارات كمقروءة ✓");
+  };
+  const menu=$("#btn-menu");
+  if(menu) menu.onclick=()=>openSheet("#menu-overlay","#btn-menu");
+  const mc=$("#menu-close"); if(mc) mc.onclick=()=>closeSheet("#menu-overlay","#btn-menu");
+  document.querySelectorAll(".menu-grid a").forEach(a=>
+    a.addEventListener("click",()=>closeSheet("#menu-overlay","#btn-menu")));
+  const ms=$("#menu-settings");
+  if(ms) ms.onclick=()=>{ closeSheet("#menu-overlay","#btn-menu");
+    setTimeout(()=>{ const b=$("#btn-settings"); if(b) b.click(); },260); };
+  ["#notif-overlay","#menu-overlay"].forEach(sel=>{
+    const o=$(sel); if(!o) return;
+    o.addEventListener("click",e=>{ if(e.target===o)
+      closeSheet(sel,sel==="#notif-overlay"?"#btn-notif":"#btn-menu"); });
+  });
+  document.addEventListener("keydown",e=>{
+    if(e.key!=="Escape") return;
+    closeSheet("#notif-overlay","#btn-notif"); closeSheet("#menu-overlay","#btn-menu");
+  });
+  updateNotifBadge();
+}
+/* مؤشر منزلق لأزرار التنقل العلوي والسفلي */
+function moveNavIndicators(){
+  document.querySelectorAll(".topnav,.bottomnav").forEach(nav=>{
+    let ind=nav.querySelector(".nav-indicator");
+    if(!ind){ ind=document.createElement("span"); ind.className="nav-indicator"; ind.setAttribute("aria-hidden","true"); nav.prepend(ind); }
+    const active=nav.querySelector("a.active");
+    if(!active||nav.offsetParent===null&&getComputedStyle(nav).display==="none"){ ind.style.opacity="0"; return; }
+    ind.style.opacity="1";
+    ind.style.width=active.offsetWidth+"px";
+    ind.style.transform=`translateX(${active.offsetLeft}px)`;
+  });
+}
 function setNav(name){
   document.querySelectorAll("[data-nav]").forEach(a=>a.classList.toggle("active",a.dataset.nav===name));
+  requestAnimationFrame(moveNavIndicators);
 }
 async function route(){
   const hash=location.hash||"#/";
@@ -1858,6 +1954,8 @@ async function route(){
       if(SUPABASE_ON&&adminToken) await loadPosts();
       renderAdmin(); }
     else{ setNav("home"); renderHome(); }
+    const m=$("#main"); m.classList.remove("page-enter"); void m.offsetWidth; m.classList.add("page-enter");
+    updateNotifBadge();
   }catch(err){
     $("#main").innerHTML=`<div class="empty">تعذر تحميل المحتوى الآن. تحقق من الاتصال وحاول مجدداً.<br><small>${esc(err.message)}</small></div>`;
   }
@@ -1868,7 +1966,7 @@ function initChrome(){
   $("#brand-sub").textContent=(CFG.ORG_PARENT||"");
   const tf=$("#trust-fb"); if(tf){ if(CFG.FACEBOOK_URL) tf.href=CFG.FACEBOOK_URL; else tf.style.display="none"; }
   
-  $("#footer-note").textContent=SUPABASE_ON?"":"نسخة معاينة ببيانات تجريبية موسومة — تُستبدل بالمحتوى والأرقام الرسمية المعتمدة قبل الإطلاق.";
+  $("#footer-note").textContent=SUPABASE_ON?"":"نسخة معاينة محلية — تُستبدل بالمحتوى والأرقام الرسمية المعتمدة قبل الإطلاق.";
   $("#preview-banner").hidden=SUPABASE_ON;
   const savedTheme=localStorage.getItem(LS_THEME);
   /* الافتراضي أبيض دائماً؛ الليلي باختيار الزائر من الإعدادات فقط */
@@ -1925,6 +2023,8 @@ function initChrome(){
 window.addEventListener("hashchange",route);
 bindEngagement();
 initChrome();
+initTopChrome();
+window.addEventListener("resize",moveNavIndicators);
 const loaderStartedAt=performance.now();
 let loaderHidden=false;
 function hideLoader(){
