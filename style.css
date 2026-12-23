@@ -528,3 +528,163 @@ html[data-theme="dark"] .bottomnav a.bottom-reg{color:#7fd79a}
   main{padding:0}
   .post{box-shadow:none;border:0;max-width:none}
 }
+
+/* ---------- شاشة التحميل مرة واحدة + دائرة تحميل الصفحات ---------- */
+.loader{
+  position:fixed;inset:0;z-index:200;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;
+  background:radial-gradient(700px 420px at 50% 30%,rgba(20,80,160,.14),transparent 65%),var(--bg);
+  transition:opacity .55s var(--ease),visibility .55s;
+}
+.loader.done{opacity:0;visibility:hidden;pointer-events:none}
+.loader img{
+  width:132px;height:132px;border-radius:50%;object-fit:cover;background:#fff;padding:6px;
+  box-shadow:0 14px 38px rgba(10,42,94,.22);animation:loader-pop .7s var(--ease) both,loader-float 2.4s ease-in-out .7s infinite;
+}
+.loader p{margin:0;font-weight:800;color:var(--navy);text-align:center;padding-inline:18px}
+html[data-theme="dark"] .loader p{color:var(--text)}
+.loader-ring{
+  width:46px;height:46px;border-radius:50%;border:4px solid var(--border);
+  border-top-color:var(--gold);border-inline-end-color:var(--green);
+  animation:spin .8s linear infinite;
+}
+@keyframes loader-pop{from{opacity:0;transform:scale(.82)}to{opacity:1;transform:scale(1)}}
+@keyframes loader-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading-box{
+  display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center;
+  padding:52px 18px;color:var(--muted);animation:rise .4s var(--ease) both;
+}
+.spinner{
+  width:44px;height:44px;border-radius:50%;border:4px solid var(--border);
+  border-top-color:var(--blue);border-inline-end-color:var(--gold);
+  animation:spin .8s linear infinite;
+}
+.loading-box p{margin:0;font-weight:700}
+
+/* ---------- الشريط العلوي المصلّح ---------- */
+.brand-text strong{white-space:normal;line-height:1.3;font-size:1.02rem}
+.top-actions{gap:4px}
+.icon-btn{width:auto;min-width:46px;height:46px;border-radius:14px;flex-direction:column;gap:0;padding:3px 6px}
+.icon-btn small{font-size:.62rem;line-height:1.15;color:var(--muted);font-weight:700}
+.icon-btn:hover small{color:var(--blue-2)}
+.trust-in{justify-content:flex-start}
+.trust-reg{
+  background:linear-gradient(120deg,var(--green),var(--green-2));color:#fff;font-weight:800;
+  text-decoration:none;border-radius:999px;padding:4px 16px;flex:0 0 auto;
+  transition:transform .25s var(--ease),box-shadow .25s var(--ease);
+}
+.trust-reg:hover{transform:translateY(-1px);box-shadow:0 6px 16px rgba(30,122,52,.35)}
+.trust-note{flex:1;text-align:center}
+.trust-fb{margin-inline-start:0}
+
+/* ---------- الشريط الجانبي: إحصائيات مصغّرة + أسئلة توسعية ---------- */
+.side-stats{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:14px 14px 0;
+}
+.side-stat{
+  background:var(--surface-2);border:1px solid var(--border);border-radius:12px;
+  padding:8px 4px;display:flex;flex-direction:column;align-items:center;gap:0;line-height:1.35;
+  transition:transform .25s var(--ease),border-color .25s var(--ease);
+}
+.side-stat:hover{transform:translateY(-2px);border-color:var(--gold-2)}
+.side-stat b{color:var(--blue-2);font-size:1rem}
+.side-stat span{color:var(--muted);font-size:.7rem}
+.side-faq{margin:12px 14px 0;text-align:start;border:1.5px solid var(--border);border-radius:14px;overflow:hidden}
+.side-faq>summary{
+  cursor:pointer;font-weight:800;color:var(--navy);padding:11px 14px;list-style:none;
+  background:linear-gradient(120deg,var(--surface-2),var(--surface));
+  display:flex;align-items:center;justify-content:space-between;transition:background .25s var(--ease);
+}
+html[data-theme="dark"] .side-faq>summary{color:var(--text)}
+.side-faq>summary::-webkit-details-marker{display:none}
+.side-faq>summary::after{content:"▾";color:var(--gold);transition:transform .3s var(--ease)}
+.side-faq[open]>summary::after{transform:rotate(180deg)}
+.side-faq-body{padding:8px 10px;animation:panel-in .35s var(--ease) both}
+.side-faq-body .faq{margin-bottom:7px;padding:8px 11px;font-size:.92rem}
+.page-reg{margin:14px 18px 0;width:calc(100% - 36px)}
+
+/* ---------- صفحات داخلية مضغوطة ونماذج ---------- */
+.inner-wrap{max-width:880px;margin-inline:auto}
+.compact-hero{padding:20px 22px}
+.register-panel{max-width:760px;margin-inline:auto}
+.consent{flex-direction:row!important;align-items:flex-start;gap:9px}
+.consent input{width:auto;margin-top:7px;flex:0 0 auto}
+.success-box{
+  display:block;background:rgba(30,122,52,.1);border:1.5px solid var(--green);
+  border-radius:14px;padding:14px 16px;color:var(--text);animation:rise .45s var(--ease) both;
+}
+.table-scroll{overflow-x:auto}
+.admin-tools{display:flex;gap:9px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.admin-tools input{flex:1;min-width:210px}
+.admin-tools select{width:auto;flex:0 0 auto}
+.director-word{white-space:pre-wrap}
+.branch-mini{columns:2;padding-inline-start:18px}
+
+/* ---------- footer ثابت أسفل الصفحة دائماً ---------- */
+body{padding-bottom:76px}
+.footer{
+  position:fixed;inset-inline:0;bottom:0;z-index:55;margin:0;
+  background:linear-gradient(120deg,#0a2a5e,#1450a0 60%,#0d3a73);
+  border-top:2px solid var(--gold-2);color:#dceaff;
+  box-shadow:0 -8px 26px rgba(10,42,94,.22);
+}
+html[data-theme="dark"] .footer{background:linear-gradient(120deg,#081426,#0c2142)}
+.footer-bar{
+  display:flex;align-items:center;gap:16px;padding-block:9px;min-height:62px;
+}
+.footer-brand{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none;min-width:0;flex:1}
+.footer-brand img{width:42px;height:42px;border-radius:50%;object-fit:cover;background:#fff;padding:2px;flex:0 0 auto;transition:transform .3s var(--ease)}
+.footer-brand:hover img{transform:scale(1.07) rotate(-2deg)}
+.footer-brand span{display:flex;flex-direction:column;line-height:1.3;min-width:0}
+.footer-brand strong{font-size:.9rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.footer-brand small{color:#b9d2f2;font-size:.72rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.footer-links{display:flex;align-items:center;gap:4px;flex:0 0 auto}
+.footer-links a{
+  color:#eaf2ff;text-decoration:none;font-size:.86rem;font-weight:600;
+  padding:6px 10px;border-radius:999px;white-space:nowrap;
+  transition:background .25s var(--ease),transform .25s var(--ease),color .25s var(--ease);
+}
+.footer-links a:hover{background:rgba(255,255,255,.14);color:#fff;transform:translateY(-1px)}
+.footer-links .footer-admin{border:1.5px solid var(--gold-2);color:#ffe9a8}
+.footer-links .footer-admin:hover{background:rgba(217,174,60,.18);color:#fff}
+.footer-note{display:none}
+.bottomnav a{white-space:nowrap;font-size:.76rem}
+main{padding-bottom:34px}
+
+/* ---------- حركة إضافية ---------- */
+.btn{position:relative;overflow:hidden}
+.btn::after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.35) 50%,transparent 65%);
+  transform:translateX(130%);transition:transform .6s var(--ease);
+}
+.btn:hover::after{transform:translateX(-130%)}
+.quick-card,.panel,.stat{transition:transform .3s var(--ease),box-shadow .3s var(--ease),border-color .3s var(--ease)}
+.quick-card:hover{transform:translateY(-4px);box-shadow:var(--shadow-hover);border-color:var(--gold-2)}
+
+/* ---------- هاتف: footer فوق التنقل السفلي بلا تغطية ---------- */
+@media (max-width:900px){
+  .side-stats{grid-template-columns:repeat(5,1fr)}
+  .side-stat span{font-size:.62rem}
+}
+@media (max-width:760px){
+  body{padding-bottom:148px}
+  .footer{bottom:calc(62px + env(safe-area-inset-bottom))}
+  .footer-bar{min-height:52px;padding-block:6px;gap:8px}
+  .footer-brand img{width:34px;height:34px}
+  .footer-brand strong{font-size:.76rem;white-space:normal;line-height:1.25}
+  .footer-brand small{display:none}
+  .footer-links{overflow-x:auto;scrollbar-width:none;max-width:56vw}
+  .footer-links a{font-size:.76rem;padding:5px 8px}
+  .brand-text strong{font-size:.86rem}
+  .brand img{width:40px;height:40px}
+  .icon-btn{min-width:40px;height:42px}
+  .icon-btn small{display:none}
+  .trust-note{display:none}
+  .side-stats{grid-template-columns:repeat(3,1fr)}
+  main{padding-bottom:26px}
+  .branch-mini{columns:1}
+}
+@media (prefers-reduced-motion:reduce){
+  .loader img,.loader-ring,.spinner{animation:none!important}
+}

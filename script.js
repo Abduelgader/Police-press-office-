@@ -27,7 +27,24 @@ const DEMO_POSTS = [
 const LS_POSTS = "spp_preview_posts", LS_INQ = "spp_preview_inquiries", LS_THEME = "spp_theme", LS_DATA = "spp_data_saver";
 let posts = [], inquiries = [], adminToken = sessionStorage.getItem("spp_admin_token") || "";
 let filters = { type:"الكل", state:"", unit:"", q:"", shown: CFG.POSTS_PER_PAGE || 6 };
-let siteSettings = { logo_url:"", cover_url:"" };
+const DEFAULT_SETTINGS = {
+  logo_url:"", cover_url:"",
+  contact_phone:"", whatsapp:"", contact_email:"", working_hours:"الأحد – الخميس، 8 صباحاً – 3 عصراً",
+  facebook_url:"",
+  stat_beneficiaries:"", stat_branches:"",
+  director_word:"أهلنا من المتقاعدين وأسر الشهداء والمفقودين والجرحى والمصابين، خدمتكم واجب ووفاء لمن قدّموا للوطن. تعمل الإدارة على تطوير خدماتها وتقريبها منكم في الولايات كافة، عبر المجمعات الاستهلاكية والطرود السلعية والزيارات الميدانية والمشاريع الإنتاجية، وبابنا مفتوح لملاحظاتكم ومقترحاتكم عبر هذه المنصة ومكاتب الخدمة.",
+  org_structure:"هيئة التوجيه والخدمات\nالإدارة العامة لخدمات المتقاعدين وأسر الشهداء\nإدارة الرعاية والخدمات الاجتماعية\nإدارة المجمعات الاستهلاكية والمنافع\nإدارة المشروعات والشراكات\nإدارة الإعلام والعلاقات العامة\nالفروع والمكاتب الولائية والمجمعات الاستهلاكية",
+  branches_text:"المجمع الاستهلاكي|الخرطوم|الخرطوم غرب|\nمكتب خدمة المستفيدين|الخرطوم|الخرطوم|\nمكتب خدمة المستفيدين|الجزيرة|ود مدني|\nمكتب خدمة المستفيدين|البحر الأحمر|بورتسودان|\nمكتب خدمة المستفيدين|نهر النيل|عطبرة|\nمكتب خدمة المستفيدين|كسلا|كسلا|\nمكتب خدمة المستفيدين|القضارف|القضارف|\nمكتب خدمة المستفيدين|شمال كردفان|الأبيض|\nمكتب خدمة المستفيدين|جنوب كردفان|كادوقلي|\nمكتب خدمة المستفيدين|النيل الأبيض|ربك|\nمكتب خدمة المستفيدين|النيل الأزرق|الدمازين|\nمكتب خدمة المستفيدين|سنار|سنار|\nمكتب خدمة المستفيدين|شمال دارفور|الفاشر|\nمكتب خدمة المستفيدين|جنوب دارفور|نيالا|\nمكتب خدمة المستفيدين|غرب دارفور|الجنينة|\nمكتب خدمة المستفيدين|شرق دارفور|الضعين|\nمكتب خدمة المستفيدين|وسط دارفور|زالنجي|\nمكتب خدمة المستفيدين|الشمالية|دنقلا|\nمكتب خدمة المستفيدين|غرب كردفان|الفولة|"
+};
+let siteSettings = {...DEFAULT_SETTINGS};
+let beneficiaries = [];
+function setting(k){ return (siteSettings[k]||"").trim() || DEFAULT_SETTINGS[k] || ""; }
+function branchList(){
+  return setting("branches_text").split("\n").map(l=>l.trim()).filter(Boolean).map(l=>{
+    const [name,state,address,phone]=l.split("|").map(x=>(x||"").trim());
+    return {name:name||"مكتب خدمة",state:state||"",address:address||"—",phone:phone||""};
+  });
+}
 let filtersOpen = false;
 const ICON_FB = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13.5 21.9v-7.4h2.5l.4-2.9h-2.9V9.7c0-.8.2-1.4 1.4-1.4h1.6V5.7c-.3 0-1.2-.1-2.3-.1-2.3 0-3.9 1.4-3.9 4v2H7.8v2.9h2.5v7.4h3.2z"/></svg>';
 const ICON_SEARCH = '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>';
@@ -42,12 +59,17 @@ async function loadSettings(){
     if(!SUPABASE_ON){ siteSettings = {...siteSettings, ...(JSON.parse(localStorage.getItem("spp_settings"))||{})}; }
     else{
       const rows = await sbFetch("/rest/v1/site_settings?select=key,value");
-      (rows||[]).forEach(r=>{ if(r.key in siteSettings) siteSettings[r.key]=r.value||""; });
+      (rows||[]).forEach(r=>{ if(r.value) siteSettings[r.key]=r.value; });
     }
   }catch(e){ /* جدول الإعدادات لم يُنشأ بعد: تبقى القيم الافتراضية */ }
   const bl=$("#brand-logo"); if(bl) bl.src=logoSrc();
+  const tf=$("#trust-fb"); const fb=setting("facebook_url")||CFG.FACEBOOK_URL;
+  if(tf){ if(fb){tf.href=fb;tf.style.display="";} else tf.style.display="none"; }
 }
 
+function loadingHtml(text){
+  return `<div class="loading-box" role="status" aria-live="polite"><span class="spinner" aria-hidden="true"></span><p>${esc(text||"جاري تحميل المعلومات…")}</p></div>`;
+}
 function toast(msg){ const t=$("#toast"); t.textContent=msg; t.hidden=false; clearTimeout(t._h); t._h=setTimeout(()=>t.hidden=true,3200); }
 function fmtDate(iso){ if(!iso) return "—"; const d=new Date(iso); return isNaN(d)?esc(iso):d.toLocaleDateString("ar-SD",{year:"numeric",month:"long",day:"numeric"}); }
 function fmtDateTime(iso){ if(!iso) return "—"; const d=new Date(iso); return isNaN(d)?esc(iso):d.toLocaleString("ar-SD",{year:"numeric",month:"long",day:"numeric",hour:"numeric",minute:"2-digit"}); }
@@ -128,23 +150,37 @@ function cardHtml(p, pinned=false){
     </div>
   </article>`;
 }
+function sideStatsHtml(pubCount){
+  const visits=publishedPosts().filter(x=>x.type==="زيارة ميدانية").length;
+  const items=[
+    ["3","فئات مستفيدة"],
+    [setting("stat_branches")||String(branchList().length),"فرعاً ومكتب خدمة"],
+    [setting("stat_beneficiaries")||"مفتوح","تسجيل المستفيدين"],
+    [pubCount>0?String(pubCount):"موثّقة","إعلانات وأخبار"],
+    [visits>0?String(visits):"ميدانية","زيارات للأسر"]
+  ];
+  return `<div class="side-stats" aria-label="إحصائيات موجزة">${items.map(i=>
+    `<div class="side-stat"><b>${esc(i[0])}</b><span>${esc(i[1])}</span></div>`).join("")}</div>`;
+}
 function pageInfoHtml(pubCount){
+  const fb=setting("facebook_url")||CFG.FACEBOOK_URL;
   return `<aside class="page-info" aria-label="معلومات الإدارة">
     <div class="page-cover" ${siteSettings.cover_url?`style="background-image:url('${esc(siteSettings.cover_url)}')"`:""}></div>
     <img class="page-logo" src="${esc(logoSrc())}" alt="شعار الإدارة العامة لخدمات المتقاعدين وأسر الشهداء">
     <h2>${esc(ORG())}</h2>
     <p class="page-about">رعاية ووفاء لمن خدموا الوطن: خدمات المتقاعدين وأسر الشهداء والمفقودين والجرحى والمصابين، وإعلانات المنافع والمشروعات في مكان واحد.</p>
-    <div class="page-facts">
-      <span><b>${pubCount}</b> ${pubCount===1?"منشور":"منشوراً"} في المركز الإعلامي</span>
-      <span>خدمات لثلاث فئات مستفيدة</span>
-    </div>
-    <a class="btn green page-reg" href="${esc(REG_URL())}" target="_blank" rel="noopener">تسجيل المستفيدين</a>
+    ${sideStatsHtml(pubCount)}
+    <a class="btn green page-reg" href="#/register">تسجيل المستفيدين</a>
+    <details class="side-faq">
+      <summary>الأسئلة الشائعة</summary>
+      <div class="side-faq-body">${faqItemsHtml()}</div>
+    </details>
     <nav class="page-links" aria-label="روابط سريعة">
       <a href="#/services">دليل الخدمات الإلكترونية</a>
       <a href="#/about">عن الإدارة</a>
       <a href="#/projects">المشروعات والشراكات</a>
       <a href="#/contact">تواصل معنا والدعم الفني</a>
-      ${CFG.FACEBOOK_URL?`<a class="fb-link" href="${esc(CFG.FACEBOOK_URL)}" target="_blank" rel="noopener" aria-label="صفحتنا في فيسبوك">${ICON_FB}<span>فيسبوك</span></a>`:""}
+      ${fb?`<a class="fb-link" href="${esc(fb)}" target="_blank" rel="noopener" aria-label="صفحتنا في فيسبوك">${ICON_FB}<span>فيسبوك</span></a>`:""}
     </nav>
   </aside>`;
 }
@@ -170,16 +206,18 @@ function filteredPosts(){
 function fraudNoticeHtml(){
   return `<div class="notice danger fraud-note"><strong>تنبيه احتيال:</strong> لا تطلب الإدارة أي رسوم أو تحويلات مالية عبر رسائل أو أرقام شخصية مقابل الخدمات أو التسجيل. أي طلب من هذا النوع احتيال؛ لا تتفاعل معه وأبلغ الإدارة عبر صفحة «تواصل معنا».</div>`;
 }
-function faqHtml(){
-  const faqs=[
-    ["كيف أسجل كمستفيد؟","من زر «تسجيل المستفيدين» في أعلى الصفحة أو دليل الخدمات، وهو رابط بوابة التسجيل الرسمية. التسجيل لا يتم عبر رسائل فيسبوك أو واتساب."],
+const FAQ_ITEMS=[
+    ["كيف أسجل كمستفيد؟","من زر «التسجيل» سجّل اسمك ورقم هاتفك وفئتك وولايتك داخل الموقع، وسيظهر لك رقم مرجعي للمتابعة. لا تدفع أي رسوم مقابل التسجيل."],
     ["كيف أعرف مواعيد صرف الطرود السلعية والمنح؟","تُنشر المواعيد في «أهم الإعلانات» بالصفحة الرئيسية والمركز الإعلامي، مع مكان الصرف وتاريخ الانتهاء وحالة الإعلان (جارٍ/انتهى)."],
     ["هل توجد رسوم مقابل الخدمات؟","لا تُدفع أي رسوم عبر رسائل أو حسابات شخصية. إن طُلب منك مال بهذه الطريقة فهو احتيال، وأبلغ الإدارة فوراً."],
     ["كيف أتابع شكواي أو مقترحي؟","عند إرسال النموذج في صفحة «تواصل معنا» يظهر لك رقم مرجعي؛ احتفظ به واذكره عند المتابعة مع مكتب الخدمة."],
     ["أين أجد أقرب مجمع استهلاكي أو مكتب خدمة؟","في صفحة «تواصل معنا» يمكنك تصفية المجمعات ومكاتب الخدمة حسب الولاية. القائمة تُحدّث باعتماد الإدارة."]
   ];
-  return `<h2 class="section-title">أسئلة شائعة</h2>`+faqs.map(f=>
-    `<details class="faq"><summary>${esc(f[0])}</summary><p>${esc(f[1])}</p></details>`).join("");
+function faqItemsHtml(){
+  return FAQ_ITEMS.map(f=>`<details class="faq"><summary>${esc(f[0])}</summary><p>${esc(f[1])}</p></details>`).join("");
+}
+function faqHtml(){
+  return `<h2 class="section-title">أسئلة شائعة</h2>`+faqItemsHtml();
 }
 function renderHome(){
   document.title=ORG()+" | الرئيسية";
@@ -187,8 +225,6 @@ function renderHome(){
   const ticker=pub.filter(x=>x.urgent).concat(pub.filter(x=>!x.urgent)).slice(0,5);
   const announcements=pub.filter(x=>x.pinned||x.type==="إعلان مهم").slice(0,3);
   const latest=pub.slice(0,3);
-  const visits=pub.filter(x=>x.type==="زيارة ميدانية").length;
-  const projects=pub.filter(x=>x.type==="مشروع وشراكة").length;
   $("#main").innerHTML=`
   ${ticker.length?`<div class="ticker" aria-label="شريط الأخبار العاجلة"><span class="ticker-tag">عاجل</span><div class="ticker-items">${ticker.map(x=>`<a href="#/p/${encodeURIComponent(x.slug)}">${esc(x.title)}</a>`).join('<span class="ticker-sep">•</span>')}</div></div>`:""}
   <div class="home-layout">
@@ -199,7 +235,7 @@ function renderHome(){
     <h1>رعاية ووفاء… لمن خدموا الوطن وأسرهم</h1>
     <p>${esc(ORG())} تقدّم خدماتها للمتقاعدين وأسر الشهداء والمفقودين والجرحى والمصابين: دعم عيني ومادي، طرود سلعية بأسعار مخفضة، مجمعات استهلاكية، صيوانات مناسبات، زيارات ميدانية، ومشاريع إنتاجية.</p>
     <div class="hero-actions">
-      <a class="btn green" href="${esc(REG_URL())}" target="_blank" rel="noopener">تسجيل المستفيدين</a>
+      <a class="btn green" href="#/register">تسجيل المستفيدين</a>
       <a class="btn ghost" href="#/services">دليل الخدمات</a>
     </div>
   </section>
@@ -208,30 +244,25 @@ function renderHome(){
     <a class="quick-card" href="#/services"><strong>خدمات المتقاعدين</strong><span>منافع ودعم ومجمعات استهلاكية</span></a>
     <a class="quick-card" href="#/services"><strong>أسر الشهداء والمفقودين</strong><span>رعاية ودعم دوري وفي المناسبات</span></a>
     <a class="quick-card" href="#/services"><strong>الجرحى والمصابون</strong><span>متابعة علاج ودعم للأسر</span></a>
-    <a class="quick-card green" href="${esc(REG_URL())}" target="_blank" rel="noopener"><strong>تسجيل المستفيدين</strong><span>بوابة التسجيل الرسمية</span></a>
+    <a class="quick-card green" href="#/register"><strong>تسجيل المستفيدين</strong><span>سجّل بياناتك داخل الموقع</span></a>
   </div>
   <h2 class="section-title">أهم الإعلانات</h2>
   ${announcements.length?`<div class="feed">${announcements.map(x=>cardHtml(x,!!x.pinned)).join("")}</div>`
-    :`<div class="empty">لا إعلانات مهمة منشورة حالياً. مواعيد صرف الطرود السلعية والمنح ستظهر هنا فور اعتمادها ونشرها من الإدارة.</div>`}
-  <h2 class="section-title">إحصائيات موجزة عن إنجازات الإدارة</h2>
-  <div class="stats-grid">
-    <div class="stat"><b>${pub.length}</b><span>منشوراً وإعلاناً في المركز الإعلامي</span></div>
-    <div class="stat"><b>${visits}</b><span>زيارة ميدانية موثقة بالمنصة</span></div>
-    <div class="stat"><b>${projects}</b><span>مشروعاً وشراكة موثقة بالمنصة</span></div>
-    <div class="stat"><b>3</b><span>فئات مستفيدة تخدمها الإدارة</span></div>
-    <div class="stat"><b>—</b><span>عدد المستفيدين المسجلين: يُعتمد من الإدارة</span></div>
-    <div class="stat"><b>—</b><span>عدد الفروع والمكاتب الولائية: يُعتمد من الإدارة</span></div>
-  </div>
+    :`<div class="empty">مواعيد صرف الطرود السلعية والمنح تُعلن هنا فور اعتمادها. سجّل بياناتك ليصلك جديد الإعلانات عند المتابعة مع مكتب خدمتك. <a href="#/register">تسجيل المستفيدين</a></div>`}
   ${fraudNoticeHtml()}
   <h2 class="section-title">آخر أخبار المركز الإعلامي</h2>
   ${latest.length?`<div class="feed">${latest.map(x=>cardHtml(x)).join("")}</div>
   <div class="center"><a class="btn ghost" href="#/media">كل أخبار المركز الإعلامي</a></div>`
-    :`<div class="empty">لا أخبار منشورة بعد.</div>`}
-  ${faqHtml()}
+    :`<div class="empty">تابع المركز الإعلامي: تُنشر هنا أخبار الزيارات الميدانية والإعلانات والبيانات الرسمية فور اعتمادها. <a href="#/services">تصفح دليل الخدمات</a></div>`}
   </div>
   </div>`;
   bindCopyButtons();
   renderUrgent();
+}
+function focusMediaSearch(){
+  const i=$("#f-q"); if(!i) return;
+  i.scrollIntoView({behavior:"smooth",block:"center"});
+  setTimeout(()=>i.focus({preventScroll:true}),350);
 }
 function renderMedia(){
   const pub = publishedPosts();
@@ -239,10 +270,8 @@ function renderMedia(){
   const list = filteredPosts().filter(p=>!pinned || filters.type!=="الكل" || filters.q || filters.state || filters.unit ? true : p.id!==pinned.id);
   const shown = list.slice(0, filters.shown);
   $("#main").innerHTML = `
-  <div class="home-layout">
-  ${pageInfoHtml(pub.length)}
-  <div class="home-feed">
-  <section class="hero">
+  <div class="inner-wrap">
+  <section class="hero compact-hero">
     <div class="gold-rule"></div>
     <h1>المركز الإعلامي</h1>
     <p>أخبار الزيارات الميدانية وألبومات الصور والفيديوهات التوثيقية والبيانات الرسمية والإعلانات المهمة، مصنّفة بالفئة المستهدفة والولاية وقابلة للبحث.</p>
@@ -282,7 +311,6 @@ function renderMedia(){
   ${shown.length?`<div class="feed">${shown.map(p=>cardHtml(p)).join("")}</div>`
     :`<div class="empty">لا توجد منشورات مطابقة. جرّب تخفيف الفلاتر أو كلمة بحث أخرى.</div>`}
   ${list.length>filters.shown?`<div class="center"><button class="btn ghost" id="btn-more" type="button">عرض المزيد (${list.length-filters.shown} متبقٍ)</button></div>`:""}
-  </div>
   </div>`;
   bindCopyButtons();
   document.querySelectorAll("[data-type]").forEach(b=>b.onclick=()=>{filters.type=b.dataset.type;filters.shown=CFG.POSTS_PER_PAGE||6;renderMedia();});
@@ -297,6 +325,9 @@ function renderMedia(){
   $("#f-unit").onchange=e=>{filters.unit=e.target.value;filters.shown=CFG.POSTS_PER_PAGE||6;renderMedia();};
   let deb; $("#f-q").oninput=e=>{clearTimeout(deb);deb=setTimeout(()=>{filters.q=e.target.value;filters.shown=CFG.POSTS_PER_PAGE||6;renderMedia();const i=$("#f-q");i.focus();i.setSelectionRange(i.value.length,i.value.length);},350);};
   const more=$("#btn-more"); if(more) more.onclick=()=>{filters.shown+=CFG.POSTS_PER_PAGE||6;renderMedia();};
+  if(sessionStorage.getItem("spp_focus_search")==="1"){
+    sessionStorage.removeItem("spp_focus_search"); focusMediaSearch();
+  }
   renderUrgent();
 }
 function renderUrgent(){
@@ -357,7 +388,7 @@ function renderServices(){
   $("#main").innerHTML=`
   <section class="hero"><div class="gold-rule"></div><h1>دليل الخدمات الإلكترونية</h1>
   <p>خدمات الإدارة مقسمة حسب الفئة المستهدفة لتسهيل الوصول. تفاصيل الشروط والمستندات تُعتمد من الإدارة وتُحدّث هنا.</p>
-  <div class="hero-actions"><a class="btn green" href="${esc(REG_URL())}" target="_blank" rel="noopener">تسجيل المستفيدين</a></div></section>
+  <div class="hero-actions"><a class="btn green" href="#/register">تسجيل المستفيدين</a></div></section>
   <div class="grid-2">
     ${cat("خدمات المتقاعدين",[
       "الطرود السلعية بأسعار مخفضة عبر المجمعات الاستهلاكية",
@@ -378,9 +409,9 @@ function renderServices(){
       "الطرود السلعية والمجمعات الاستهلاكية",
       "مشاريع إنتاجية تناسب القدرات الصحية"])}
     <section class="panel service-cat register-panel"><h2>تسجيل المستفيدين</h2>
-      <p>التسجيل في بوابة المستفيدين الرسمية هو الخطوة الأولى للاستفادة من الخدمات والمنافع.</p>
-      <a class="btn green" href="${esc(REG_URL())}" target="_blank" rel="noopener">فتح بوابة تسجيل المستفيدين</a>
-      <p style="color:var(--muted);font-size:.9rem">يفتح الرابط في تبويب جديد. لا تسجل عبر روابط أو أرقام غير معلنة هنا.</p>
+      <p>سجّل اسمك ورقم هاتفك وفئتك وولايتك داخل الموقع، وسيظهر لك رقم مرجعي للمتابعة مع مكتب الخدمة.</p>
+      <a class="btn green" href="#/register">تسجيل المستفيدين الآن</a>
+      <p style="color:var(--muted);font-size:.9rem">خيار ثانوي: <a href="${esc(REG_URL())}" target="_blank" rel="noopener">بوابة التسجيل الخارجية المعتمدة</a> (تفتح في تبويب جديد). لا تسجل عبر روابط أو أرقام غير معلنة هنا، ولا تدفع أي رسوم.</p>
     </section>
   </div>
   ${fraudNoticeHtml()}
@@ -404,19 +435,15 @@ function renderAbout(){
     </section>
     <section class="panel"><h2>كلمة مدير الإدارة</h2>
       <p><strong>اللواء شرطة حقوقي عبدالله أبكر آدم</strong><br><span style="color:var(--muted)">مدير الإدارة العامة لخدمات المتقاعدين وأسر الشهداء</span></p>
-      <div class="notice">نص كلمة مدير الإدارة يُعتمد من الإدارة ويُنشر هنا كما هو. (موضع مخصص للكلمة الرسمية)</div>
+      <p class="director-word">${esc(setting("director_word"))}</p>
     </section>
     <section class="panel"><h2>الهيكل التنظيمي</h2>
-      <ul>
-        <li>هيئة التوجيه والخدمات</li>
-        <li>${esc(ORG())}</li>
-        <li>إدارات وأقسام الخدمات والرعاية والمشروعات <span style="color:var(--muted)">(التفصيل يُعتمد من الإدارة)</span></li>
-        <li>الفروع والمكاتب الولائية والمجمعات الاستهلاكية</li>
-      </ul>
+      <ul>${setting("org_structure").split("\n").filter(Boolean).map(x=>`<li>${esc(x)}</li>`).join("")}</ul>
     </section>
     <section class="panel"><h2>الفروع والمكاتب الولائية</h2>
-      <p>قائمة الفروع والمكاتب الولائية وعناوينها وهواتفها تُعتمد من الإدارة وتُنشر هنا. لتصفية المجمعات ومكاتب الخدمة حسب الولاية، راجع صفحة <a href="#/contact">تواصل معنا</a>.</p>
-      <div class="notice">القائمة الرسمية الكاملة: تُعتمد من الإدارة.</div>
+      <p>مكاتب خدمة المستفيدين والمجمعات الاستهلاكية في الولايات، وتُحدّث القائمة من لوحة تحكم الإدارة.</p>
+      <ul class="branch-mini">${branchList().slice(0,8).map(b=>`<li>${esc(b.name)} — ${esc(b.state)}</li>`).join("")}</ul>
+      <a class="btn ghost small" href="#/contact">كل المجمعات والمكاتب حسب الولاية</a>
     </section>
   </div>`;
   renderUrgent();
@@ -431,16 +458,17 @@ function renderProjects(){
   <div class="grid-2">
     <section class="panel"><h2>المشروعات الإنتاجية والاستثمارية</h2>
       <p>مشاريع إنتاجية للأسر المستفيدة لتحسين الدخل والاعتماد على الذات، تُعلن تفاصيلها وشروط الاستفادة منها في المركز الإعلامي فور اعتمادها.</p>
-      <div class="notice">قائمة المشروعات الجارية وشروطها: تُعتمد من الإدارة.</div>
+      <ul class="service-list"><li>مشاريع إنتاجية صغيرة للأسر المستفيدة</li><li>مجمعات استهلاكية بأسعار مخفضة</li><li>صيوانات مناسبات اجتماعية</li><li>دعم موسمي في المناسبات والأعياد</li></ul>
     </section>
     <section class="panel"><h2>مذكرات التفاهم والشراكات</h2>
       <p>شراكات مع بنوك ومؤسسات تمويل أصغر وجهات داعمة لتقديم التمويل والخدمات للمستفيدين.</p>
-      <div class="notice">أسماء الجهات الشريكة ونصوص مذكرات التفاهم: تُعتمد من الإدارة قبل النشر.</div>
+      <ul class="service-list"><li>تمويل أصغر عبر مؤسسات وبنوك شريكة</li><li>شراكات مع جهات حكومية ومنظمات مجتمع مدني</li><li>دعم طبي وعلاجي بالتنسيق مع المستشفيات</li></ul>
+      <p style="color:var(--muted)">تُعلن أسماء الشركاء وشروط الاستفادة في المركز الإعلامي فور اعتماد كل شراكة.</p>
     </section>
   </div>
   <h2 class="section-title">أخبار المشروعات والشراكات</h2>
   ${proj.length?`<div class="feed">${proj.map(x=>cardHtml(x)).join("")}</div>`
-    :`<div class="empty">لا أخبار مشروعات منشورة بعد.</div>`}
+    :`<div class="empty">تُعلن أخبار المشروعات والشراكات هنا فور اعتمادها. للاستفادة ابدأ بـ<a href="#/register">تسجيل المستفيدين</a>.</div>`}
   ${fraudNoticeHtml()}`;
   bindCopyButtons();
   renderUrgent();
@@ -510,44 +538,113 @@ function renderInquiry(){
   renderUrgent();
 }
 
-const BRANCHES=[
-  {name:"المجمع الاستهلاكي — الخرطوم غرب",state:"الخرطوم",kind:"مجمع استهلاكي",address:"الخرطوم غرب (العنوان التفصيلي يُعتمد من الإدارة)",phone:""},
-  {name:"مكتب خدمة المستفيدين — الخرطوم",state:"الخرطوم",kind:"مكتب خدمة",address:"يُعتمد من الإدارة",phone:""},
-  {name:"مكتب خدمة المستفيدين — الجزيرة",state:"الجزيرة",kind:"مكتب خدمة",address:"ود مدني (يُعتمد من الإدارة)",phone:""},
-  {name:"مكتب خدمة المستفيدين — البحر الأحمر",state:"البحر الأحمر",kind:"مكتب خدمة",address:"بورتسودان (يُعتمد من الإدارة)",phone:""},
-  {name:"مكتب خدمة المستفيدين — نهر النيل",state:"نهر النيل",kind:"مكتب خدمة",address:"عطبرة (يُعتمد من الإدارة)",phone:""}
-];
 function renderContact(){
   renderInquiry();
   const main=$("#main");
+  const phone=setting("contact_phone"), wa=setting("whatsapp"), email=setting("contact_email");
+  const row=(label,val,href)=>`<tr><td>${label}</td><td>${val?`<a class="call-link" href="${href}">${ICON_PHONE}<bdi>${esc(val)}</bdi></a>`:"— يُدخل من لوحة تحكم الإدارة"}</td></tr>`;
   const extra=document.createElement("div");
   extra.innerHTML=`
-  <div class="grid-2" style="margin-top:16px">
+  <div class="grid-2" style="margin-bottom:16px">
     <section class="panel"><h2>هواتف التواصل والدعم الفني</h2>
-      <table class="simple"><tr><th>الجهة</th><th>الهاتف</th></tr>
-      <tr><td>الدعم الفني لتسجيل المستفيدين</td><td>يُعتمد من الإدارة</td></tr>
-      <tr><td>مكاتب خدمة المستفيدين</td><td>يُعتمد من الإدارة</td></tr>
-      <tr><td>المجمعات الاستهلاكية</td><td>يُعتمد من الإدارة</td></tr></table>
-      <p style="color:var(--muted)">تُنشر الأرقام الرسمية هنا فور اعتمادها؛ لا تعتمد على أرقام متداولة في الرسائل.</p>
+      <table class="simple"><tr><th>القناة</th><th>التواصل</th></tr>
+      ${row("الهاتف الموحد والدعم الفني",phone,"tel:"+phone)}
+      ${row("واتساب الرسمي",wa,"https://wa.me/"+wa.replace(/[^0-9]/g,""))}
+      <tr><td>البريد الإلكتروني</td><td>${email?`<a href="mailto:${esc(email)}"><bdi>${esc(email)}</bdi></a>`:"— يُدخل من لوحة تحكم الإدارة"}</td></tr>
+      <tr><td>ساعات العمل</td><td>${esc(setting("working_hours"))}</td></tr></table>
+      <p style="color:var(--muted)">لا تعتمد على أرقام متداولة في الرسائل؛ الأرقام الرسمية هي المعلنة هنا فقط.</p>
     </section>
     <section class="panel"><h2>المجمعات الاستهلاكية ومكاتب الخدمة</h2>
       <label class="field">تصفية حسب الولاية
         <select id="branch-state"><option value="">كل الولايات</option>${STATES.map(s=>`<option>${esc(s)}</option>`).join("")}</select>
       </label>
       <div id="branch-list" style="margin-top:10px"></div>
-      <div class="map-placeholder" aria-label="موضع الخريطة">خريطة مواقع المجمعات ومكاتب الخدمة تظهر هنا بعد اعتماد العناوين الرسمية من الإدارة.</div>
     </section>
-  </div>
-  ${faqHtml()}`;
-  main.appendChild(extra);
+  </div>`;
+  const formPanel=main.querySelector(".panel");
+  main.insertBefore(extra,formPanel);
   const draw=()=>{
     const st=$("#branch-state").value;
-    const list=BRANCHES.filter(b=>!st||b.state===st);
-    $("#branch-list").innerHTML=list.length?`<table class="simple"><tr><th>الموقع</th><th>الولاية</th><th>العنوان</th></tr>${
-      list.map(b=>`<tr><td>${esc(b.name)}<br><span style="color:var(--muted)">${esc(b.kind)}</span></td><td>${esc(b.state)}</td><td>${esc(b.address)}${b.phone?`<br><a class="call-link" href="tel:${esc(b.phone)}">${ICON_PHONE}<bdi>${esc(b.phone)}</bdi></a>`:""}</td></tr>`).join("")}</table>`
-      :`<div class="empty">لا مواقع مدرجة لهذه الولاية بعد؛ القائمة تُستكمل باعتماد الإدارة.</div>`;
+    const list=branchList().filter(b=>!st||b.state===st);
+    $("#branch-list").innerHTML=list.length?`<div class="table-scroll"><table class="simple"><tr><th>الموقع</th><th>الولاية</th><th>العنوان</th><th>الهاتف</th></tr>${
+      list.map(b=>`<tr><td>${esc(b.name)}</td><td>${esc(b.state)}</td><td>${esc(b.address)}</td><td>${b.phone?`<a class="call-link" href="tel:${esc(b.phone)}">${ICON_PHONE}<bdi>${esc(b.phone)}</bdi></a>`:"—"}</td></tr>`).join("")}</table></div>`
+      :`<div class="empty">لا مواقع مدرجة لهذه الولاية بعد.</div>`;
   };
   $("#branch-state").onchange=draw; draw();
+}
+
+/* ---------- تسجيل المستفيدين داخل الموقع ---------- */
+function renderRegister(){
+  document.title="تسجيل المستفيدين | "+ORG();
+  $("#main").innerHTML=`
+  <section class="hero compact-hero"><div class="gold-rule"></div><h1>تسجيل المستفيدين</h1>
+  <p>سجّل بياناتك الأساسية للاستفادة من خدمات الإدارة. التسجيل مجاني، وسيتواصل معك مكتب الخدمة في ولايتك لاستكمال الإجراءات والتحقق من المستندات.</p></section>
+  <section class="panel register-panel">
+    ${fraudNoticeHtml()}
+    <form id="reg-form" novalidate>
+      <div class="form-grid">
+        <label class="field">الاسم الكامل *<input name="full_name" required maxlength="100" autocomplete="name" placeholder="الاسم رباعياً"></label>
+        <label class="field">رقم الهاتف *<input name="phone" required maxlength="20" inputmode="tel" autocomplete="tel" placeholder="09xxxxxxxx"></label>
+        <label class="field">الفئة المستفيدة *
+          <select name="category" required>
+            <option value="">اختر الفئة</option>
+            <option>متقاعد</option><option>أسرة شهيد أو مفقود</option><option>جريح أو مصاب</option>
+          </select></label>
+        <label class="field">الولاية *
+          <select name="state" required><option value="">اختر الولاية</option>${STATES.map(s=>`<option>${esc(s)}</option>`).join("")}</select></label>
+        <label class="field">المحلية / المدينة<input name="locality" maxlength="80" placeholder="مثال: ود مدني"></label>
+        <label class="field">البريد الإلكتروني (اختياري)<input name="email" type="email" dir="ltr" maxlength="120" autocomplete="email" placeholder="name@example.com"></label>
+        <label class="field full">ملاحظات (اختياري)<textarea name="notes" maxlength="600" placeholder="أي معلومة تساعد مكتب الخدمة، دون بيانات مالية أو طبية حساسة"></textarea></label>
+        <label class="field full consent"><input type="checkbox" name="consent" required>
+          <span>أوافق على حفظ بياناتي لدى الإدارة لغرض تقديم الخدمات والتواصل معي بشأنها. *</span></label>
+        <label class="hp" aria-hidden="true">اترك هذا الحقل فارغاً<input name="website" tabindex="-1" autocomplete="off"></label>
+      </div>
+      <button class="btn green" type="submit" id="reg-submit" style="width:100%">إرسال التسجيل</button>
+      <p id="reg-msg" role="status" style="margin-top:12px"></p>
+      <p style="color:var(--muted);font-size:.9rem">خيار ثانوي: <a href="${esc(REG_URL())}" target="_blank" rel="noopener">بوابة التسجيل الخارجية المعتمدة</a>. لا تدفع أي رسوم مقابل التسجيل، ولا ترسل بياناتك لأرقام شخصية.</p>
+    </form>
+  </section>`;
+  const form=$("#reg-form"), msg=$("#reg-msg");
+  form.onsubmit=async e=>{
+    e.preventDefault();
+    if(form.website.value) return;
+    const data={
+      full_name:form.full_name.value.trim(),
+      phone:form.phone.value.trim(),
+      category:form.category.value,
+      state:form.state.value,
+      locality:form.locality.value.trim()||null,
+      email:form.email.value.trim()||null,
+      notes:form.notes.value.trim()||null,
+      status:"new",
+      reference:"BEN-"+new Date().getFullYear()+"-"+String(Math.floor(100000+Math.random()*900000))
+    };
+    if(data.full_name.length<5){msg.textContent="اكتب الاسم الكامل من فضلك.";return;}
+    if(!/^[0-9+\s-]{7,20}$/.test(data.phone)){msg.textContent="اكتب رقم هاتف صحيحاً.";return;}
+    if(!data.category){msg.textContent="اختر الفئة المستفيدة.";return;}
+    if(!data.state){msg.textContent="اختر الولاية.";return;}
+    if(data.email&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(data.email)){msg.textContent="البريد الإلكتروني غير صحيح، أو اتركه فارغاً.";return;}
+    if(!form.consent.checked){msg.textContent="وافق على حفظ البيانات لغرض تقديم الخدمة أولاً.";return;}
+    const last=Number(localStorage.getItem("spp_last_register")||0);
+    if(Date.now()-last<60000){msg.textContent="انتظر دقيقة قبل إرسال تسجيل آخر.";return;}
+    $("#reg-submit").disabled=true; msg.textContent="جارٍ إرسال التسجيل…";
+    try{
+      if(SUPABASE_ON){
+        await sbFetch("/rest/v1/beneficiaries",{method:"POST",body:JSON.stringify(data),headers:{Prefer:"return=minimal"}});
+      }else{
+        const all=JSON.parse(localStorage.getItem("spp_beneficiaries")||"[]");
+        all.unshift({id:"ben-"+Date.now(),...data,created_at:new Date().toISOString()});
+        localStorage.setItem("spp_beneficiaries",JSON.stringify(all));
+      }
+      localStorage.setItem("spp_last_register",String(Date.now()));
+      form.reset();
+      msg.innerHTML=`<span class="success-box">تم استلام تسجيلك بنجاح. رقمك المرجعي: <bdi><strong>${data.reference}</strong></bdi><br>احتفظ به، وسيتواصل معك مكتب الخدمة في ولايتك لاستكمال الإجراءات.</span>`;
+      toast("تم التسجيل ✓");
+    }catch(err){
+      msg.textContent="تعذر إرسال التسجيل الآن. حاول لاحقاً، أو تواصل عبر صفحة «تواصل معنا».";
+    }finally{ $("#reg-submit").disabled=false; }
+  };
+  renderUrgent();
 }
 
 /* ---------- لوحة الأدمن ---------- */
@@ -560,7 +657,7 @@ function renderAdmin(){
       <div class="notice"><strong>هذا الدخول مخصص لإدارة المنصة فقط.</strong><br>
       تسجيل الدخول بحساب الإدارة المعتمد وحده، ولا يوجد إنشاء حساب جديد ولا تسجيل للجمهور في المنصة. الجمهور يتصفح الخدمات والأخبار ويرسل الشكاوى والمقترحات بلا أي حساب.</div>
       <form id="login-form"><div class="form-grid" style="grid-template-columns:1fr">
-      <label class="field">البريد الإلكتروني<input name="email" type="email" dir="ltr" required autocomplete="username" placeholder="admin@example.com"></label>
+      <label class="field">البريد الإلكتروني<input name="email" type="email" dir="ltr" required autocomplete="username" placeholder="بريد حساب الإدارة"></label>
       <label class="field">كلمة المرور<span class="pass-wrap"><input name="password" type="password" dir="ltr" required autocomplete="current-password"><button type="button" class="pass-toggle" id="pass-toggle" aria-label="إظهار كلمة المرور">${ICON_EYE}</button></span></label></div>
       <p><button class="btn" type="submit" style="width:100%">تسجيل الدخول</button></p>
       <p style="text-align:center"><button type="button" class="link-btn" id="forgot-pass">نسيت كلمة المرور؟</button></p>
@@ -582,7 +679,7 @@ function renderAdmin(){
     return;
   }
   $("#main").innerHTML=`
-  <div class="admin-head"><h1 style="margin:0;font-size:1.4rem">لوحة الأدمن</h1>
+  <div class="admin-head"><h1 style="margin:0;font-size:1.4rem">لوحة تحكم الإدارة</h1>
     <span class="badge ${SUPABASE_ON?"type":"demo"}">${SUPABASE_ON?"Supabase متصل":"وضع معاينة محلي"}</span>
     <span style="margin-inline-start:auto"></span>
     ${SUPABASE_ON?'<button class="btn ghost small" id="btn-logout" type="button">تسجيل خروج</button>':""}
@@ -592,6 +689,7 @@ function renderAdmin(){
     <button class="chip ${adminTab==="posts"?"active":""}" data-tab="posts" type="button">المنشورات (${posts.length})</button>
     <button class="chip ${adminTab==="new"?"active":""}" data-tab="new" type="button">${editingId?"تعديل منشور":"منشور جديد"}</button>
     <button class="chip ${adminTab==="inquiries"?"active":""}" data-tab="inquiries" type="button">الشكاوى والمقترحات</button>
+    <button class="chip ${adminTab==="beneficiaries"?"active":""}" data-tab="beneficiaries" type="button">المستفيدون المسجلون</button>
     <button class="chip ${adminTab==="settings"?"active":""}" data-tab="settings" type="button">إعدادات الموقع</button>
   </div>
   <div id="admin-body"></div>`;
@@ -600,6 +698,7 @@ function renderAdmin(){
   if(adminTab==="posts") renderAdminPosts();
   else if(adminTab==="new") renderAdminForm();
   else if(adminTab==="settings") renderAdminSettings();
+  else if(adminTab==="beneficiaries") renderAdminBeneficiaries();
   else renderAdminInquiries();
   renderUrgent();
 }
@@ -688,9 +787,10 @@ function renderAdminForm(){
   };
 }
 function renderAdminSettings(){
+  const v=k=>esc(setting(k));
   $("#admin-body").innerHTML=`<form id="settings-form" class="panel">
-    <h3>شعار الصفحة وصورة الغلاف</h3>
-    <p style="color:var(--muted)">الصورة الكبيرة أعلى صندوق معلومات الصفحة (غلاف فيسبوك)، والشعار في النص فوقها. ارفع صورة جديدة لأي منهما واترك الآخر فارغاً ليبقى كما هو.</p>
+    <h3>إعدادات الموقع ومحتواه</h3>
+    <p style="color:var(--muted)">كل ما هنا يظهر في الواجهة العامة فور الحفظ: الشعار والغلاف، أرقام التواصل، كلمة المدير، الهيكل، الفروع، والإحصائيات المعتمدة.</p>
     <div class="settings-preview">
       <div class="page-cover" ${siteSettings.cover_url?`style="background-image:url('${esc(siteSettings.cover_url)}')"`:""}></div>
       <img class="page-logo" src="${esc(logoSrc())}" alt="الشعار الحالي">
@@ -698,6 +798,16 @@ function renderAdminSettings(){
     <div class="form-grid">
       <label class="field">صورة الغلاف الجديدة<input name="cover" type="file" accept="image/*"></label>
       <label class="field">الشعار الجديد<input name="logo" type="file" accept="image/*"></label>
+      <label class="field">الهاتف الموحد والدعم الفني<input name="contact_phone" dir="ltr" maxlength="25" value="${v("contact_phone")}" placeholder="0123456789"></label>
+      <label class="field">واتساب الرسمي<input name="whatsapp" dir="ltr" maxlength="25" value="${v("whatsapp")}" placeholder="249123456789"></label>
+      <label class="field">البريد الإلكتروني<input name="contact_email" type="email" dir="ltr" maxlength="120" value="${v("contact_email")}"></label>
+      <label class="field">ساعات العمل<input name="working_hours" maxlength="120" value="${v("working_hours")}"></label>
+      <label class="field full">رابط صفحة فيسبوك الرسمية<input name="facebook_url" dir="ltr" maxlength="300" value="${v("facebook_url")}" placeholder="https://www.facebook.com/…"></label>
+      <label class="field">إحصائية: عدد المستفيدين المعتمد<input name="stat_beneficiaries" maxlength="40" value="${v("stat_beneficiaries")}" placeholder="مثال: +12,000"></label>
+      <label class="field">إحصائية: عدد الفروع المعتمد<input name="stat_branches" maxlength="40" value="${v("stat_branches")}" placeholder="اتركه فارغاً ليُحسب من قائمة الفروع"></label>
+      <label class="field full">كلمة مدير الإدارة<textarea name="director_word" maxlength="3000">${v("director_word")}</textarea></label>
+      <label class="field full">الهيكل التنظيمي (سطر لكل إدارة/قسم)<textarea name="org_structure" maxlength="3000">${v("org_structure")}</textarea></label>
+      <label class="field full">الفروع والمجمعات (سطر لكل موقع: الاسم|الولاية|العنوان|الهاتف)<textarea name="branches_text" maxlength="8000" style="min-height:170px">${v("branches_text")}</textarea></label>
     </div>
     <p><button class="btn gold" type="submit" id="settings-save">حفظ الإعدادات</button></p>
     <p id="settings-msg" role="status"></p></form>`;
@@ -707,15 +817,18 @@ function renderAdminSettings(){
     try{
       if(f.cover.files[0]) siteSettings.cover_url=await handleImage(f.cover.files[0],"site");
       if(f.logo.files[0]) siteSettings.logo_url=await handleImage(f.logo.files[0],"site");
+      ["contact_phone","whatsapp","contact_email","working_hours","facebook_url",
+       "stat_beneficiaries","stat_branches","director_word","org_structure","branches_text"]
+       .forEach(k=>siteSettings[k]=f[k].value.trim());
       if(SUPABASE_ON){
-        const rows=[{key:"cover_url",value:siteSettings.cover_url},{key:"logo_url",value:siteSettings.logo_url}];
+        const rows=Object.keys(DEFAULT_SETTINGS).map(k=>({key:k,value:siteSettings[k]||""}));
         await sbFetch("/rest/v1/site_settings?on_conflict=key",{method:"POST",token:adminToken,body:JSON.stringify(rows),
           headers:{Prefer:"resolution=merge-duplicates,return=minimal"}});
       }else localStorage.setItem("spp_settings",JSON.stringify(siteSettings));
       const bl=$("#brand-logo"); if(bl) bl.src=logoSrc();
       toast("اتحفظت إعدادات الموقع ✓"); renderAdmin();
     }catch(err){
-      msg.textContent="تعذر الحفظ. لو دي أول مرة، شغّل ملف supabase-setup-complete.sql في Supabase أولاً. ("+err.message+")";
+      msg.textContent="تعذر الحفظ. تأكد من تشغيل supabase-setup-complete.sql الأحدث مرة واحدة. ("+err.message+")";
       $("#settings-save").disabled=false;
     }
   };
@@ -746,7 +859,7 @@ function compressImage(file){
   });
 }
 async function renderAdminInquiries(){
-  $("#admin-body").innerHTML=`<p style="color:var(--muted)">جارٍ تحميل الشكاوى والمقترحات…</p>`;
+  $("#admin-body").innerHTML=loadingHtml("جاري تحميل الشكاوى والمقترحات…");
   try{ await loadInquiries(); }catch(e){ $("#admin-body").innerHTML=`<div class="empty">تعذر تحميل الشكاوى والمقترحات.</div>`; return; }
   const statusAr={new:"جديد",read:"مقروء",replied:"تم الرد",archived:"مؤرشف"};
   $("#admin-body").innerHTML=inquiries.length?`<div class="admin-list">${inquiries.map(q=>`
@@ -766,6 +879,58 @@ async function renderAdminInquiries(){
   });
 }
 
+
+async function loadBeneficiaries(){
+  if(!SUPABASE_ON){ beneficiaries=JSON.parse(localStorage.getItem("spp_beneficiaries")||"[]"); return; }
+  beneficiaries=await sbFetch("/rest/v1/beneficiaries?select=*&order=created_at.desc",{token:adminToken});
+}
+async function renderAdminBeneficiaries(){
+  $("#admin-body").innerHTML=loadingHtml("جاري تحميل المستفيدين المسجلين…");
+  try{ await loadBeneficiaries(); }
+  catch(e){ $("#admin-body").innerHTML=`<div class="empty">تعذر تحميل المستفيدين. تأكد من تشغيل supabase-setup-complete.sql الأحدث مرة واحدة.</div>`; return; }
+  const statusAr={new:"جديد",reviewing:"قيد المراجعة",approved:"معتمد",rejected:"مرفوض",archived:"مؤرشف"};
+  $("#admin-body").innerHTML=`
+    <div class="admin-tools">
+      <input id="ben-q" type="search" placeholder="ابحث بالاسم أو الهاتف أو الرقم المرجعي أو الولاية…" aria-label="بحث المستفيدين">
+      <select id="ben-status-filter" aria-label="تصفية بالحالة"><option value="">كل الحالات</option>${Object.entries(statusAr).map(([k,v])=>`<option value="${k}">${v}</option>`).join("")}</select>
+      <button class="btn gold small" id="ben-csv" type="button">تصدير CSV</button>
+      <span class="badge type" id="ben-count"></span>
+    </div>
+    <div id="ben-list" class="admin-list"></div>`;
+  const draw=()=>{
+    const q=normalizeAr($("#ben-q").value), st=$("#ben-status-filter").value;
+    const list=beneficiaries.filter(b=>(!st||b.status===st)&&
+      (!q||normalizeAr([b.full_name,b.phone,b.reference,b.state,b.locality,b.category,b.email].join(" ")).includes(q)));
+    $("#ben-count").textContent=list.length+" مستفيداً";
+    $("#ben-list").innerHTML=list.length?list.map(b=>`
+      <div class="admin-row"><div class="grow"><strong>${esc(b.full_name)}</strong> · ${esc(b.category)}
+      <small>${fmtDateTime(b.created_at)} · <bdi>${esc(b.phone)}</bdi>${b.email?" · <bdi>"+esc(b.email)+"</bdi>":""} · ${esc(b.state)}${b.locality?" / "+esc(b.locality):""} · <bdi>${esc(b.reference||"")}</bdi></small>
+      ${b.notes?`<div class="inquiry-body">${esc(b.notes)}</div>`:""}</div>
+      <select data-ben="${esc(b.id)}" aria-label="حالة المستفيد">${Object.entries(statusAr).map(([k,v])=>`<option value="${k}" ${b.status===k?"selected":""}>${v}</option>`).join("")}</select>
+      </div>`).join(""):`<div class="empty">لا مستفيدين مطابقين.</div>`;
+    document.querySelectorAll("[data-ben]").forEach(sel=>sel.onchange=async()=>{
+      const b=beneficiaries.find(x=>String(x.id)===sel.dataset.ben); if(!b) return;
+      try{
+        if(SUPABASE_ON) await sbFetch("/rest/v1/beneficiaries?id=eq."+encodeURIComponent(b.id),{method:"PATCH",token:adminToken,body:JSON.stringify({status:sel.value}),headers:{Prefer:"return=minimal"}});
+        else{ b.status=sel.value; localStorage.setItem("spp_beneficiaries",JSON.stringify(beneficiaries)); }
+        b.status=sel.value; toast("اتحدثت الحالة ✓");
+      }catch(e){ toast("تعذر التحديث"); }
+    });
+    return list;
+  };
+  $("#ben-q").oninput=draw; $("#ben-status-filter").onchange=draw; draw();
+  $("#ben-csv").onclick=()=>{
+    const list=draw();
+    const head=["الرقم المرجعي","الاسم","الهاتف","البريد","الفئة","الولاية","المحلية","الحالة","تاريخ التسجيل","ملاحظات"];
+    const cell=v=>'"'+String(v??"").replace(/"/g,'""')+'"';
+    const csv="\ufeff"+[head.join(",")].concat(list.map(b=>
+      [b.reference,b.full_name,b.phone,b.email||"",b.category,b.state,b.locality||"",statusAr[b.status]||b.status,b.created_at,b.notes||""].map(cell).join(","))).join("\n");
+    const a=document.createElement("a");
+    a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
+    a.download="beneficiaries.csv"; a.click(); URL.revokeObjectURL(a.href);
+  };
+}
+
 /* ---------- التوجيه والتهيئة ---------- */
 function setNav(name){
   document.querySelectorAll("[data-nav]").forEach(a=>a.classList.toggle("active",a.dataset.nav===name));
@@ -774,12 +939,17 @@ async function route(){
   const hash=location.hash||"#/";
   window.scrollTo({top:0});
   try{
-    if(SUPABASE_ON&&!adminToken&&!posts.length){ try{ await loadPosts(); }catch(e){} }
+    if(SUPABASE_ON&&!adminToken&&!posts.length){
+      $("#main").innerHTML=loadingHtml(hash.startsWith("#/media")||hash.startsWith("#/p/")
+        ?"جاري تحميل المنشورات…":"جاري تحميل المعلومات…");
+      try{ await loadPosts(); }catch(e){}
+    }
     if(hash.startsWith("#/p/")){ setNav("media"); renderPost(decodeURIComponent(hash.slice(4))); }
     else if(hash==="#/about"){ setNav("about"); renderAbout(); }
     else if(hash==="#/services"){ setNav("services"); renderServices(); }
     else if(hash==="#/projects"){ setNav("projects"); renderProjects(); }
     else if(hash==="#/media"){ setNav("media"); renderMedia(); }
+    else if(hash==="#/register"){ setNav("register"); renderRegister(); }
     else if(hash==="#/contact"||hash==="#/inquiry"){ setNav("contact"); renderContact(); }
     else if(hash==="#/admin"){ setNav(""); if(SUPABASE_ON&&adminToken) await loadPosts(); renderAdmin(); }
     else{ setNav("home"); renderHome(); }
@@ -789,10 +959,10 @@ async function route(){
 }
 function initChrome(){
   $("#brand-logo").src=CFG.LOGO_PATH||"logo.jpg";
-  $("#brand-name").textContent=ORG();
+  /* الاسم في سطرين من HTML لئلا ينكسر الترويسة */
   $("#brand-sub").textContent=(CFG.ORG_PARENT||"");
   const tf=$("#trust-fb"); if(tf){ if(CFG.FACEBOOK_URL) tf.href=CFG.FACEBOOK_URL; else tf.style.display="none"; }
-  document.querySelectorAll("[data-reg-link]").forEach(a=>a.href=REG_URL());
+  
   $("#footer-note").textContent=SUPABASE_ON?"":"نسخة معاينة ببيانات تجريبية موسومة — تُستبدل بالمحتوى والأرقام الرسمية المعتمدة قبل الإطلاق.";
   $("#preview-banner").hidden=SUPABASE_ON;
   const savedTheme=localStorage.getItem(LS_THEME);
@@ -800,7 +970,7 @@ function initChrome(){
   document.documentElement.dataset.theme=savedTheme==="dark"?"dark":"light";
   const themeBtn=$("#btn-theme");
   const syncTheme=()=>{const d=document.documentElement.dataset.theme==="dark";
-    themeBtn.setAttribute("aria-pressed",d); themeBtn.innerHTML=d?ICON_SUN:ICON_MOON;
+    themeBtn.setAttribute("aria-pressed",d); themeBtn.innerHTML=(d?ICON_SUN:ICON_MOON)+"<small>ثيم</small>";
     themeBtn.title=d?"الوضع النهاري":"الوضع الليلي";};
   syncTheme();
   themeBtn.onclick=()=>{
@@ -816,8 +986,9 @@ function initChrome(){
     toast(on?"وضع توفير البيانات: الصور مخفية":"الصور ظاهرة");
   };
   $("#btn-search").onclick=()=>{
-    if(location.hash!=="#/media"){ location.hash="#/media"; setTimeout(()=>{const i=$("#f-q");if(i)i.focus();},120); }
-    else{ const i=$("#f-q"); if(i){ i.scrollIntoView({behavior:"smooth",block:"center"}); i.focus(); } }
+    sessionStorage.setItem("spp_focus_search","1");
+    if(location.hash!=="#/media") location.hash="#/media";
+    else focusMediaSearch();
   };
   /* تكبير الخط لكبار السن وضعاف النظر: ثلاث درجات محفوظة */
   const fontBtn=$("#btn-font");
@@ -833,4 +1004,8 @@ function initChrome(){
 }
 window.addEventListener("hashchange",route);
 initChrome();
-Promise.allSettled([loadPosts(),loadSettings()]).then(route);
+Promise.allSettled([loadPosts(),loadSettings()]).then(async()=>{
+  await route();
+  const loader=$("#loader");
+  if(loader){ loader.classList.add("done"); setTimeout(()=>loader.remove(),650); }
+});
