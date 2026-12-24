@@ -1496,3 +1496,18 @@ html[data-theme="dark"] .tone-navy{--tone:#a9c6f2;--tone-bg:rgba(106,166,232,.14
 }
 .comment-as{display:flex;align-items:center;gap:9px;margin:0 0 10px;padding:9px 12px;background:var(--surface-2);border:1px solid var(--border);border-radius:13px;font-size:.92rem}
 .comment-as .comment-avatar{flex:0 0 auto}
+
+/* ---------- صفحة توجيه تسجيل المستفيدين ---------- */
+.register-hero{text-align:center}
+.register-hero p{max-width:640px;margin-inline:auto}
+.register-redirect{text-align:center}
+.register-steps{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:20px 0 24px;text-align:start}
+.register-step{background:var(--surface);border:1.5px solid var(--border);border-radius:16px;padding:16px;display:flex;gap:12px;align-items:flex-start}
+.register-step p{margin:0;line-height:1.7}
+.register-step-num{flex:0 0 auto;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(120deg,var(--green),var(--green-2));color:#fff;font-weight:900;font-size:1.05rem;box-shadow:0 6px 14px rgba(30,122,52,.3)}
+.register-big-btn{display:block;width:100%;max-width:520px;margin-inline:auto;padding:16px 24px;font-size:1.15rem;border-radius:16px;text-align:center}
+.register-note{color:var(--muted);font-size:.92rem;margin:16px auto 0;max-width:560px;line-height:1.8}
+@media (max-width:760px){
+  .register-steps{grid-template-columns:1fr;gap:10px}
+  .register-big-btn{font-size:1.05rem;padding:15px 18px}
+}

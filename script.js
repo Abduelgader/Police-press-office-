@@ -475,7 +475,7 @@ function pageInfoHtml(pubCount){
     <h2>${esc(ORG())}</h2>
     <p class="page-about">رعاية ووفاء لمن خدموا الوطن: خدمات المتقاعدين وأسر الشهداء والمفقودين والجرحى والمصابين، وإعلانات المنافع والمشروعات في مكان واحد.</p>
     ${sideStatsHtml(pubCount)}
-    <a class="btn green page-reg" href="#/register">تسجيل المستفيدين</a>
+    <a class="btn green page-reg" href="${esc(REG_URL())}" target="_blank" rel="noopener noreferrer">تسجيل المستفيدين</a>
     <button class="side-settings-btn" type="button" data-open-settings aria-haspopup="dialog" aria-expanded="false"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.51 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9c.24.6.86 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z"/></svg>إعدادات العرض</button>
     <details class="side-faq">
       <summary>الأسئلة الشائعة</summary>
@@ -510,7 +510,7 @@ function fraudNoticeHtml(){
   return `<div class="notice danger fraud-note"><strong>تنبيه احتيال:</strong> لا تطلب الإدارة أي رسوم أو تحويلات مالية عبر رسائل أو أرقام شخصية مقابل الخدمات أو التسجيل. أي طلب من هذا النوع احتيال؛ لا تتفاعل معه وأبلغ الإدارة عبر صفحة «تواصل معنا».</div>`;
 }
 const FAQ_ITEMS=[
-    ["كيف أسجل كمستفيد؟","من زر «التسجيل» سجّل اسمك ورقم هاتفك وفئتك وولايتك داخل الموقع، وسيظهر لك رقم مرجعي للمتابعة. لا تدفع أي رسوم مقابل التسجيل."],
+    ["كيف أسجل كمستفيد؟","اضغط زر «تسجيل المستفيدين» في الموقع، وسيفتح لك رابط التسجيل الرسمي في تبويب جديد. املأ بياناتك هناك وستُحفظ مباشرة في قاعدة بيانات الإدارة. لا تدفع أي رسوم مقابل التسجيل، ولا تسجل عبر روابط أو أرقام غير معلنة هنا."],
     ["كيف أعرف مواعيد صرف الطرود السلعية والمنح؟","تُنشر المواعيد في «أهم الإعلانات» بالصفحة الرئيسية والمركز الإعلامي، مع مكان الصرف وتاريخ الانتهاء وحالة الإعلان (جارٍ/انتهى)."],
     ["هل توجد رسوم مقابل الخدمات؟","لا تُدفع أي رسوم عبر رسائل أو حسابات شخصية. إن طُلب منك مال بهذه الطريقة فهو احتيال، وأبلغ الإدارة فوراً."],
     ["كيف أتابع شكواي أو مقترحي؟","عند إرسال النموذج في صفحة «تواصل معنا» يظهر لك رقم مرجعي؛ احتفظ به واذكره عند المتابعة مع مكتب الخدمة."],
@@ -538,13 +538,13 @@ function renderHome(){
     <h1>رعاية ووفاء… لمن خدموا الوطن وأسرهم</h1>
     <p>${esc(ORG())} تقدّم خدماتها للمتقاعدين وأسر الشهداء والمفقودين والجرحى والمصابين: دعم عيني ومادي، طرود سلعية بأسعار مخفضة، مجمعات استهلاكية، صيوانات مناسبات، زيارات ميدانية، ومشاريع إنتاجية.</p>
     <div class="hero-actions">
-      <a class="btn green" href="#/register">تسجيل المستفيدين</a>
+      <a class="btn green" href="${esc(REG_URL())}" target="_blank" rel="noopener noreferrer">تسجيل المستفيدين</a>
       <a class="btn ghost" href="#/services">دليل الخدمات</a>
     </div>
   </section>
   <h2 class="section-title">أهم الإعلانات</h2>
   ${announcements.length?`<div class="feed">${announcements.map(x=>cardHtml(x,!!x.pinned)).join("")}</div>`
-    :`<div class="empty">مواعيد صرف الطرود السلعية والمنح تُعلن هنا فور اعتمادها. سجّل بياناتك ليصلك جديد الإعلانات عند المتابعة مع مكتب خدمتك. <a href="#/register">تسجيل المستفيدين</a></div>`}
+    :`<div class="empty">مواعيد صرف الطرود السلعية والمنح تُعلن هنا فور اعتمادها. سجّل بياناتك ليصلك جديد الإعلانات عند المتابعة مع مكتب خدمتك. <a href="${esc(REG_URL())}" target="_blank" rel="noopener noreferrer">تسجيل المستفيدين</a></div>`}
   ${fraudNoticeHtml()}
   <h2 class="section-title">آخر أخبار المركز الإعلامي</h2>
   ${latest.length?`<div class="feed">${latest.map(x=>cardHtml(x)).join("")}</div>
@@ -674,8 +674,8 @@ function renderServices(){
   const cat=(title,items)=>`<section class="panel service-cat"><h2>${title}</h2><ul class="service-list">${items.map(i=>`<li>${i}</li>`).join("")}</ul></section>`;
   $("#main").innerHTML=`
   <section class="hero"><div class="gold-rule"></div><h1>دليل الخدمات الإلكترونية</h1>
-  <p>خدمات الإدارة مقسمة حسب الفئة المستهدفة لتسهيل الوصول. تفاصيل الشروط والمستندات تُعتمد من الإدارة وتُحدّث هنا.</p>
-  <div class="hero-actions"><a class="btn green" href="#/register">تسجيل المستفيدين</a></div></section>
+  <p>خدمات الإدارة مقسمة حسب الفئة المستهدفة لتسهيل الوصول. تسجيل المستفيدين يتم عبر رابط التسجيل الرسمي، وتفاصيل الشروط والمستندات تُعتمد من الإدارة وتُحدّث هنا.</p>
+  <div class="hero-actions"><a class="btn green" href="${esc(REG_URL())}" target="_blank" rel="noopener noreferrer">تسجيل المستفيدين</a></div></section>
   <div class="grid-2">
     ${cat("خدمات المتقاعدين",[
       "الطرود السلعية بأسعار مخفضة عبر المجمعات الاستهلاكية",
@@ -696,9 +696,9 @@ function renderServices(){
       "الطرود السلعية والمجمعات الاستهلاكية",
       "مشاريع إنتاجية تناسب القدرات الصحية"])}
     <section class="panel service-cat register-panel"><h2>تسجيل المستفيدين</h2>
-      <p>سجّل اسمك ورقم هاتفك وفئتك وولايتك داخل الموقع، وسيظهر لك رقم مرجعي للمتابعة مع مكتب الخدمة.</p>
-      <a class="btn green" href="#/register">تسجيل المستفيدين الآن</a>
-      <p style="color:var(--muted);font-size:.9rem">خيار ثانوي: <a href="${esc(REG_URL())}" target="_blank" rel="noopener">بوابة التسجيل الخارجية المعتمدة</a> (تفتح في تبويب جديد). لا تسجل عبر روابط أو أرقام غير معلنة هنا، ولا تدفع أي رسوم.</p>
+      <p>التسجيل يتم عبر رابط التسجيل الرسمي للإدارة: اضغط الزر، واملأ بياناتك هناك، وستُحفظ مباشرة في قاعدة بيانات الإدارة.</p>
+      <a class="btn green" href="${esc(REG_URL())}" target="_blank" rel="noopener noreferrer">فتح رابط التسجيل الرسمي</a>
+      <p style="color:var(--muted);font-size:.9rem">يفتح الرابط في تبويب جديد. لا تسجل عبر روابط أو أرقام غير معلنة هنا، ولا تدفع أي رسوم مقابل التسجيل.</p>
     </section>
   </div>
   ${fraudNoticeHtml()}`;
@@ -754,7 +754,7 @@ function renderProjects(){
   </div>
   <h2 class="section-title">أخبار المشروعات والشراكات</h2>
   ${proj.length?`<div class="feed">${proj.map(x=>cardHtml(x)).join("")}</div>`
-    :`<div class="empty">تُعلن أخبار المشروعات والشراكات هنا فور اعتمادها. للاستفادة ابدأ بـ<a href="#/register">تسجيل المستفيدين</a>.</div>`}
+    :`<div class="empty">تُعلن أخبار المشروعات والشراكات هنا فور اعتمادها. للاستفادة ابدأ بـ<a href="${esc(REG_URL())}" target="_blank" rel="noopener noreferrer">تسجيل المستفيدين</a>.</div>`}
   ${fraudNoticeHtml()}`;
   bindCopyButtons();
   renderUrgent();
@@ -860,97 +860,22 @@ function renderContact(){
   $("#branch-state").onchange=draw; draw();
 }
 
-/* ---------- تسجيل المستفيدين داخل الموقع ---------- */
+/* ---------- تسجيل المستفيدين: توجيه لرابط التسجيل الرسمي ---------- */
 function renderRegister(){
   document.title="تسجيل المستفيدين | "+ORG();
   $("#main").innerHTML=`
-  <section class="hero compact-hero"><div class="gold-rule"></div><h1>تسجيل المستفيدين</h1>
-  <p>أنشئ حساب مستفيد ببياناتك وبريدك وكلمة سر. التسجيل مجاني، وحسابك يكون <strong>بانتظار موافقة الإدارة</strong> حتى تقبله من لوحة التحكم، ثم تدخل من «دخول مستفيد».</p></section>
-  <section class="panel register-panel">
+  <section class="hero compact-hero register-hero"><div class="gold-rule"></div><h1>تسجيل المستفيدين</h1>
+  <p>تسجيل المستفيدين يتم عبر <strong>رابط التسجيل الرسمي</strong> للإدارة. اضغط الزر الكبير بالأسفل، واملأ بياناتك في صفحة التسجيل، وستُحفظ مباشرة في قاعدة بيانات الإدارة.</p></section>
+  <section class="panel register-panel register-redirect">
     ${fraudNoticeHtml()}
-    <form id="reg-form" novalidate>
-      <div class="form-grid">
-        <label class="field">الاسم الكامل *<input name="full_name" required maxlength="100" autocomplete="name" placeholder="الاسم رباعياً"></label>
-        <label class="field">رقم الهاتف *<input name="phone" required maxlength="20" inputmode="tel" autocomplete="tel" placeholder="09xxxxxxxx"></label>
-        <label class="field">الفئة المستفيدة *
-          <select name="category" required>
-            <option value="">اختر الفئة</option>
-            <option>متقاعد</option><option>أسرة شهيد أو مفقود</option><option>جريح أو مصاب</option>
-          </select></label>
-        <label class="field">الولاية *
-          <select name="state" required><option value="">اختر الولاية</option>${STATES.map(s=>`<option>${esc(s)}</option>`).join("")}</select></label>
-        <label class="field">المحلية / المدينة<input name="locality" maxlength="80" placeholder="مثال: ود مدني"></label>
-        <label class="field">البريد الإلكتروني *<input name="email" type="email" dir="ltr" required maxlength="120" autocomplete="email" placeholder="name@example.com"></label>
-        <label class="field">كلمة السر *<span class="pass-wrap"><input name="password" type="password" dir="ltr" required minlength="6" autocomplete="new-password"><button type="button" class="pass-toggle" data-pass-toggle aria-label="إظهار كلمة السر">${ICON_EYE}</button></span></label>
-        <label class="field">تأكيد كلمة السر *<span class="pass-wrap"><input name="password2" type="password" dir="ltr" required minlength="6" autocomplete="new-password"><button type="button" class="pass-toggle" data-pass-toggle aria-label="إظهار كلمة السر">${ICON_EYE}</button></span></label>
-        <label class="field full">ملاحظات (اختياري)<textarea name="notes" maxlength="600" placeholder="أي معلومة تساعد مكتب الخدمة، دون بيانات مالية أو طبية حساسة"></textarea></label>
-        <label class="field full consent"><input type="checkbox" name="consent" required>
-          <span>أوافق على حفظ بياناتي لدى الإدارة لغرض تقديم الخدمات والتواصل معي بشأنها. *</span></label>
-        <label class="hp" aria-hidden="true">اترك هذا الحقل فارغاً<input name="website" tabindex="-1" autocomplete="off"></label>
-      </div>
-      <button class="btn green" type="submit" id="reg-submit" style="width:100%">إنشاء حساب مستفيد</button>
-      <p style="text-align:center">لديك حساب مقبول؟ <a href="#/login">دخول مستفيد</a></p>
-      <p id="reg-msg" role="status" style="margin-top:12px"></p>
-      <p style="color:var(--muted);font-size:.9rem">خيار ثانوي: <a href="${esc(REG_URL())}" target="_blank" rel="noopener">بوابة التسجيل الخارجية المعتمدة</a>. لا تدفع أي رسوم مقابل التسجيل، ولا ترسل بياناتك لأرقام شخصية.</p>
-    </form>
+    <div class="register-steps" aria-label="خطوات التسجيل">
+      <div class="register-step"><span class="register-step-num">1</span><p><strong>افتح رابط التسجيل</strong><br>يفتح في تبويب جديد حتى لا تفقد هذه الصفحة.</p></div>
+      <div class="register-step"><span class="register-step-num">2</span><p><strong>املأ بياناتك</strong><br>أدخل بياناتك كاملة وبدقة كما هو مطلوب هناك.</p></div>
+      <div class="register-step"><span class="register-step-num">3</span><p><strong>تُحفظ مباشرة</strong><br>تصل بياناتك إلى قاعدة بيانات الإدارة فور إرسالها.</p></div>
+    </div>
+    <a class="btn green register-big-btn" href="${esc(REG_URL())}" target="_blank" rel="noopener noreferrer">فتح رابط التسجيل الرسمي</a>
+    <p class="register-note">التسجيل مجاني. لا تدفع أي رسوم، ولا ترسل بياناتك لأرقام أو روابط غير معلنة في هذا الموقع. لديك حساب مقبول؟ <a href="#/login">دخول مستفيد</a></p>
   </section>`;
-  const form=$("#reg-form"), msg=$("#reg-msg"); bindPassToggles(form);
-  form.onsubmit=async e=>{
-    e.preventDefault();
-    if(form.website.value) return;
-    const data={
-      full_name:form.full_name.value.trim(),
-      phone:form.phone.value.trim(),
-      category:form.category.value,
-      state:form.state.value,
-      locality:form.locality.value.trim()||null,
-      email:form.email.value.trim().toLowerCase(),
-      notes:form.notes.value.trim()||null,
-      status:"pending",
-      reference:"BEN-"+new Date().getFullYear()+"-"+String(Math.floor(100000+Math.random()*900000))
-    };
-    if(data.full_name.length<5){msg.textContent="اكتب الاسم الكامل من فضلك.";return;}
-    if(!/^[0-9+\s-]{7,20}$/.test(data.phone)){msg.textContent="اكتب رقم هاتف صحيحاً.";return;}
-    if(!data.category){msg.textContent="اختر الفئة المستفيدة.";return;}
-    if(!data.state){msg.textContent="اختر الولاية.";return;}
-    if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(data.email)){msg.textContent="اكتب بريداً إلكترونياً صحيحاً؛ هو اسم دخولك.";return;}
-    if(form.password.value.length<6){msg.textContent="كلمة السر 6 أحرف على الأقل.";return;}
-    if(form.password.value!==form.password2.value){msg.textContent="كلمتا السر غير متطابقتين.";return;}
-    if(!form.consent.checked){msg.textContent="وافق على حفظ البيانات لغرض تقديم الخدمة أولاً.";return;}
-    const last=Number(localStorage.getItem("spp_last_register")||0);
-    if(Date.now()-last<60000){msg.textContent="انتظر دقيقة قبل إرسال تسجيل آخر.";return;}
-    $("#reg-submit").disabled=true; msg.textContent="جارٍ إرسال التسجيل…";
-    try{
-      if(SUPABASE_ON){
-        const su=await sbFetch("/auth/v1/signup",{method:"POST",
-          body:JSON.stringify({email:data.email,password:form.password.value,
-            data:{full_name:data.full_name}})});
-        const uid=(su&&su.user&&su.user.id)||(su&&su.id)||null;
-        const token=(su&&su.access_token)||null;
-        if(token){ userToken=token; sessionStorage.setItem("spp_user_token",token); }
-        await sbFetch("/rest/v1/beneficiaries",{method:"POST",
-          token:token||undefined,
-          body:JSON.stringify({...data,user_id:uid}),
-          headers:{Prefer:"return=minimal"}});
-      }else{
-        const accounts=JSON.parse(localStorage.getItem("spp_accounts")||"[]");
-        if(accounts.some(a=>a.email===data.email)){ msg.textContent="هذا البريد مسجل من قبل؛ سجّل دخولك."; $("#reg-submit").disabled=false; return; }
-        accounts.push({email:data.email,password:form.password.value});
-        localStorage.setItem("spp_accounts",JSON.stringify(accounts));
-        const all=JSON.parse(localStorage.getItem("spp_beneficiaries")||"[]");
-        all.unshift({id:"ben-"+Date.now(),user_id:null,...data,created_at:new Date().toISOString()});
-        localStorage.setItem("spp_beneficiaries",JSON.stringify(all));
-      }
-      sessionStorage.setItem("spp_user_name",data.full_name);
-      sessionStorage.setItem("spp_user_email",data.email);
-      localStorage.setItem("spp_last_register",String(Date.now()));
-      form.reset();
-      msg.innerHTML=`<span class="success-box">تم إنشاء حسابك، وهو الآن <strong>بانتظار موافقة الإدارة</strong>. رقمك المرجعي: <bdi><strong>${data.reference}</strong></bdi><br>بعد القبول سجّل دخولك من «دخول مستفيد» ببريدك وكلمة سرك. لا تدفع أي رسوم مقابل القبول.</span>`;
-      toast("تم التسجيل ✓");
-    }catch(err){
-      msg.textContent="تعذر إنشاء الحساب الآن. قد يكون البريد مسجلاً من قبل؛ جرّب تسجيل الدخول، أو تواصل عبر صفحة «تواصل معنا».";
-    }finally{ $("#reg-submit").disabled=false; }
-  };
   renderUrgent();
 }
 
@@ -993,7 +918,7 @@ function renderLogin(){
     </div>
     <div id="login-beneficiary">
       <p style="color:var(--muted)">للمستفيدين المقبولين من الإدارة. إن لم يكن لديك حساب،
-      <a href="#/register">أنشئ حساب مستفيد</a> وانتظر موافقة الإدارة.</p>
+      <a href="${esc(REG_URL())}" target="_blank" rel="noopener noreferrer">سجّل بياناتك عبر رابط التسجيل الرسمي</a>.</p>
       <form id="ben-login-form"><div class="form-grid" style="grid-template-columns:1fr">
         <label class="field">البريد الإلكتروني<input name="email" type="email" dir="ltr" required autocomplete="username" placeholder="name@example.com"></label>
         <label class="field">كلمة السر<span class="pass-wrap"><input name="password" type="password" dir="ltr" required autocomplete="current-password"><button type="button" class="pass-toggle" data-pass-toggle aria-label="إظهار كلمة السر">${ICON_EYE}</button></span></label>
@@ -1060,7 +985,7 @@ async function renderAccount(){
         ${b.status==="rejected"?"تواصل مع مكتب الخدمة في ولايتك.":"ستظهر صفحتك وخدماتك بعد موافقة الإدارة على طلبك."}</div>`
         :`<div class="notice">سجّل دخولك كمستفيد مقبول لعرض صفحتك.</div>`}
       <p><a class="btn green" href="#/login">دخول مستفيد</a>
-      <a class="btn ghost" href="#/register">إنشاء حساب مستفيد</a></p></section>`;
+      <a class="btn ghost" href="${esc(REG_URL())}" target="_blank" rel="noopener noreferrer">تسجيل المستفيدين</a></p></section>`;
     renderUrgent(); return;
   }
   $("#main").innerHTML=`
